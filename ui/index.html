@@ -334,6 +334,31 @@
       border-color: var(--we-mint);
       color: var(--we-forest);
     }
+    .ref-link {
+      cursor: pointer;
+      border-bottom: 1.5px dotted #0D9488;
+      padding: 1px 4px;
+      border-radius: 5px;
+      transition: background 0.12s, color 0.12s;
+    }
+    .ref-link:hover {
+      background: var(--we-mint-soft);
+      color: var(--we-forest);
+    }
+    .hover-tip {
+      display: none;
+      position: fixed;
+      z-index: 2000;
+      background: #0E3A36;
+      color: #ECFDF5;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      padding: 5px 9px;
+      border-radius: 7px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+      pointer-events: none;
+      white-space: nowrap;
+    }
     .draft-area {
       width: 100%;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -646,6 +671,9 @@
     </aside>
   </div>
 
+  <!-- FLOATING HOVER ID TOOLTIP -->
+  <div id="hoverTip" class="hover-tip"></div>
+
   <!-- SOURCE RECORD INSPECTOR MODAL -->
   <div id="recordModal" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
     <div class="modal-card">
@@ -679,6 +707,29 @@
       return `<span class="code-id clickable" onclick="inspectRecord('${id}')" title="Click to inspect raw source record">${id}</span>`;
     }
 
+    function refChip(label, id) {
+      const safeLbl = escHtml(label || id || 'None');
+      if (!id) return safeLbl;
+      return `<span class="ref-link" data-id="${escHtml(id)}" onmouseenter="showIdTip(event, '${escHtml(id)}')" onmouseleave="hideIdTip()" onclick="inspectRecord('${escHtml(id)}')">${safeLbl}</span>`;
+    }
+
+    function showIdTip(e, id) {
+      const tip = document.getElementById('hoverTip');
+      if (!tip || !id) return;
+      tip.textContent = `ID: ${id} · Click to view JSON`;
+      tip.style.display = 'block';
+      const rect = e.target.getBoundingClientRect();
+      const top = Math.max(8, rect.top - 32);
+      const left = Math.min(window.innerWidth - tip.offsetWidth - 12, Math.max(8, rect.left));
+      tip.style.top = top + 'px';
+      tip.style.left = left + 'px';
+    }
+
+    function hideIdTip() {
+      const tip = document.getElementById('hoverTip');
+      if (tip) tip.style.display = 'none';
+    }
+
     function escHtml(s) {
       return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
@@ -698,7 +749,7 @@
       cases.forEach((c, idx) => {
         const opt = document.createElement('option');
         opt.value = idx;
-        opt.textContent = (c.is_featured ? '★ ' : '') + `${c.title} (${c.task_id})`;
+        opt.textContent = (c.is_featured ? '★ ' : '') + c.title;
         sel.appendChild(opt);
       });
       selectCase();
@@ -722,7 +773,8 @@
       currentCase.questions.forEach(q => {
         const b = document.createElement('button');
         b.className = 'clock-btn' + (q.id === currentQid ? ' active' : '');
-        b.textContent = `${shortTime(q.at)} (${q.id.slice(0, 6)})`;
+        b.textContent = shortTime(q.at);
+        b.title = `Question ID: ${q.id}`;
         b.onclick = () => loadDecision(q.id);
         bar.appendChild(b);
       });
@@ -802,7 +854,7 @@
 
       document.getElementById('lockoutView').style.display = 'none';
       document.getElementById('authorizedCanvas').style.display = 'block';
-      document.getElementById('heroMeta').textContent = `Question ${q.id} · Viewer: ${tr.viewer_name} · Task ${q.task} · ${q.at}`;
+      document.getElementById('heroMeta').innerHTML = `Viewer: ${escHtml(tr.viewer_name)} · ${refChip(tr.task_title || 'Renewal Task', q.task)} · ${escHtml(q.at)}`;
       document.getElementById('heroQuestion').textContent = q.text;
       document.getElementById('heroVerdict').textContent = (r.next.action || '').toUpperCase();
       document.getElementById('drawerStatus').textContent = 'Verified';
@@ -816,26 +868,26 @@
       const a = r.agreement, p = r.price, ap = r.approval, f = r.followup, n = r.next;
       const L = tr.labels || {};
       const ridersHtml = (L.riders && L.riders.length)
-        ? L.riders.map(x => `<div>Rider ${escHtml(x.series || '')} (${x.standby ? '+'+fmtINR(x.standby)+'/yr' : '-'+fmtINR(x.service_credit)+'/yr'}) ${idChip(x.id)}</div>`).join('')
-        : (a.riders.length ? a.riders.map(x => idChip(x)).join(' ') : 'None');
+        ? L.riders.map(x => `<div>${refChip(`Rider ${x.series || ''} (${x.standby ? '+'+fmtINR(x.standby)+'/yr' : '-'+fmtINR(x.service_credit)+'/yr'})`, x.id)}</div>`).join('')
+        : (a.riders.length ? a.riders.map((x, i) => refChip(`Rider ${i+1}`, x)).join(' ') : 'None');
       const trapsHtml = (tr.traps_rejected || []).length
-        ? tr.traps_rejected.map(t => `<div class="trap-card"><strong>${t.category}</strong> · ${idChip(t.id)}<div style="margin-top:2px;color:#374151">${escHtml(t.title)} — ${escHtml(t.reason)}</div></div>`).join('')
+        ? tr.traps_rejected.map(t => `<div class="trap-card"><strong>${refChip(t.category, t.id)}</strong><div style="margin-top:2px;color:#374151">${escHtml(t.title)} — ${escHtml(t.reason)}</div></div>`).join('')
         : '<div class="stream-body">No conflicting trap records found by this timestamp.</div>';
 
       document.getElementById('drawerCards').innerHTML = `
         <div class="d-card">
           <div class="d-card-hdr"><span>01 · AGREEMENT</span><span class="badge green">${a.lot}</span></div>
-          <div class="kv"><span class="k">Contract</span><span class="v">${escHtml(L.contract_title || '')} ${idChip(a.source)}</span></div>
+          <div class="kv"><span class="k">Contract</span><span class="v">${refChip(L.contract_title || 'Signed Agreement', a.source)}</span></div>
           <div class="kv"><span class="k">Signed Riders</span><span class="v">${ridersHtml}</span></div>
-          <div class="kv"><span class="k">Booking Desk</span><span class="v">${a.desk}</span></div>
-          <div class="kv"><span class="k">Cut-off</span><span class="v">${a.cutoff}</span></div>
+          <div class="kv"><span class="k">Booking Desk</span><span class="v">${escHtml(a.desk)}</span></div>
+          <div class="kv"><span class="k">Cut-off</span><span class="v">${escHtml(a.cutoff)}</span></div>
           <div class="kv"><span class="k">Original -> Current</span><span class="v">${fmtINR(a.original)} → ${fmtINR(a.current)}</span></div>
         </div>
 
         <div class="d-card">
           <div class="d-card-hdr"><span>02 · REAL PRICE IMPACT</span><span class="badge amber">${p.bps} bps</span></div>
-          <div class="kv"><span class="k">Valid Quote</span><span class="v">${escHtml(L.quote_title || '')} ${idChip(p.quote)}</span></div>
-          <div class="kv"><span class="k">Supplier Email</span><span class="v">${idChip(p.letter)}</span></div>
+          <div class="kv"><span class="k">Valid Quote</span><span class="v">${refChip(L.quote_title || 'Valid Quote', p.quote)}</span></div>
+          <div class="kv"><span class="k">Supplier Email</span><span class="v">${refChip('Authorised Supplier Email', p.letter)}</span></div>
           <div class="kv"><span class="k">New Annual</span><span class="v">${fmtINR(p.annual)}</span></div>
           <div class="kv"><span class="k">Real Increase</span><span class="v">${fmtINR(p.increase)}</span></div>
           <div class="kv"><span class="k">Year-1 (w/ Mobilisation)</span><span class="v">${fmtINR(p.year_one)}</span></div>
@@ -844,16 +896,16 @@
         <div class="d-card">
           <div class="d-card-hdr"><span>03 · APPROVAL &amp; PAUSE</span><span class="badge ${ap.cleared ? 'green' : 'red'}">${ap.cleared ? 'Cleared' : 'Pending'}</span></div>
           <div class="kv"><span class="k">Over Limit</span><span class="v">${ap.over_limit ? 'Yes' : 'No'} (limit ${L.policy_max_bps ?? '—'} bps)</span></div>
-          <div class="kv"><span class="k">VP (${escHtml(tr.vp_name)})</span><span class="v"><strong>${escHtml(L.vp_decision || 'pending')}</strong> ${ap.vp ? idChip(ap.vp) : 'null'}</span></div>
-          <div class="kv"><span class="k">Finance (${escHtml(tr.finance_name)})</span><span class="v"><strong>${escHtml(L.finance_decision || 'pending')}</strong> ${ap.finance ? idChip(ap.finance) : 'null'}</span></div>
-          <div class="kv"><span class="k">VP Paused</span><span class="v">${ap.paused ? 'YES' : 'No'} (${ap.instruction ? idChip(ap.instruction) : 'none'})</span></div>
+          <div class="kv"><span class="k">VP (${escHtml(tr.vp_name)})</span><span class="v"><strong>${ap.vp ? refChip(L.vp_decision || 'voted', ap.vp) : 'pending'}</strong></span></div>
+          <div class="kv"><span class="k">Finance (${escHtml(tr.finance_name)})</span><span class="v"><strong>${ap.finance ? refChip(L.finance_decision || 'voted', ap.finance) : 'pending'}</strong></span></div>
+          <div class="kv"><span class="k">VP Paused</span><span class="v">${ap.paused ? refChip('YES (View Instruction)', ap.instruction) : (ap.instruction ? refChip('No (View Note)', ap.instruction) : 'No')}</span></div>
         </div>
 
         <div class="d-card">
           <div class="d-card-hdr"><span>04 · FOLLOW-UP &amp; 05 · NEXT</span><span class="badge ${f.receipt ? 'green' : 'red'}">${f.state}</span></div>
-          <div class="kv"><span class="k">Owner</span><span class="v">${tr.owner_name} (${idChip(f.owner)})</span></div>
-          <div class="kv"><span class="k">Handoff / Receipt</span><span class="v">${f.handoff ? idChip(f.handoff) : 'null'} / ${f.receipt ? idChip(f.receipt) : 'null'}</span></div>
-          <div class="kv"><span class="k">Action / Reminder</span><span class="v">${n.action} · ${n.reminder} (${n.ring || 'null'})</span></div>
+          <div class="kv"><span class="k">Owner</span><span class="v">${refChip(tr.owner_name, f.owner)}</span></div>
+          <div class="kv"><span class="k">Handoff / Receipt</span><span class="v">${f.handoff ? refChip('Accepted Handoff', f.handoff) : 'None'} / ${f.receipt ? refChip('HOLD Delivered', f.receipt) : 'Not Sent'}</span></div>
+          <div class="kv"><span class="k">Action / Reminder</span><span class="v">${n.action} · ${n.reminder} (${n.ring || 'none'})</span></div>
         </div>
 
         <div class="d-card">
@@ -919,7 +971,7 @@
       const chatCard = c => {
         const vpFlag = (c.writer_role === 'vp' && !c.is_policy_vp) ? `<span class="badge red">Not Policy VP</span>` : '';
         const taskFlag = !c.is_this_task ? `<span class="badge amber">Other Task</span>` : '';
-        return `<div class="stream-top"><span><strong>${escHtml(c.writer_name || c.writer)}</strong> <span style="color:var(--we-muted)">(${escHtml(c.writer_role || '')})</span> ${idChip(c.writer)} ${vpFlag}</span><span>${idChip(c.id)} · ${c.at}</span></div><div class="stream-body">${escHtml(c.text)}\n<span style="font-size:11.5px;color:var(--we-muted)">Task: <strong>${escHtml(c.link_title || c.link)}</strong> ${idChip(c.link)} ${taskFlag}</span></div>`;
+        return `<div class="stream-top"><span><strong>${refChip(`${c.writer_name || c.writer} (${c.writer_role || ''})`, c.writer)}</strong> ${vpFlag}</span><span>${refChip(c.at, c.id)}</span></div><div class="stream-body">${escHtml(c.text)}\n<span style="font-size:11.5px;color:var(--we-muted)">Task: <strong>${refChip(c.link_title || 'Task', c.link)}</strong> ${taskFlag}</span></div>`;
       };
       const mailSender = m => m.sender_name ? `<strong>${escHtml(m.sender_name)}</strong> (${escHtml(m.sender)})` : escHtml(m.sender);
 
@@ -927,18 +979,18 @@
         box.innerHTML = `
           <div class="section-hdr"><h2>Room Snapshot Timeline (Visible at Selected Clock)</h2><span class="badge blue">${tl.mail.length} mails · ${tl.chat.length} chats · ${tl.documents.length} docs</span></div>
           ${renderList('Latest Chats', tl.chat.slice(-5).reverse(), chatCard)}
-          ${renderList('Latest Mail Events', tl.mail.slice(-5).reverse(), m => `<div class="stream-top"><span><strong>${m.delivery.toUpperCase()}</strong> · ${mailSender(m)} → ${escHtml(m.to)}</span><span>${idChip(m.id)} · ${m.at}</span></div><div class="stream-body">${escHtml(m.subject)}\n${escHtml(m.body)}</div>`)}
+          ${renderList('Latest Mail Events', tl.mail.slice(-5).reverse(), m => `<div class="stream-top"><span><strong>${m.delivery.toUpperCase()}</strong> · ${mailSender(m)} → ${escHtml(m.to)}</span><span>${refChip(m.at, m.id)}</span></div><div class="stream-body">${escHtml(m.subject)}\n${escHtml(m.body)}</div>`)}
         `;
       } else if (currentTab === 'mail') {
-        box.innerHTML = renderList(`Mail (${tl.mail.length})`, tl.mail.slice().reverse(), m => `<div class="stream-top"><span><span class="badge ${m.delivery==='delivered'?'green':m.delivery==='received'?'blue':'red'}">${m.delivery}</span> ${mailSender(m)} → ${escHtml(m.to)}</span><span>${idChip(m.id)} · ${m.at}</span></div><div class="stream-body"><strong>${escHtml(m.subject)}</strong>\n${escHtml(m.body)}</div>`);
+        box.innerHTML = renderList(`Mail (${tl.mail.length})`, tl.mail.slice().reverse(), m => `<div class="stream-top"><span><span class="badge ${m.delivery==='delivered'?'green':m.delivery==='received'?'blue':'red'}">${m.delivery}</span> ${mailSender(m)} → ${escHtml(m.to)}</span><span>${refChip(m.at, m.id)}</span></div><div class="stream-body"><strong>${escHtml(m.subject)}</strong>\n${escHtml(m.body)}</div>`);
       } else if (currentTab === 'chat') {
         box.innerHTML = renderList(`Chat (${tl.chat.length})`, tl.chat.slice().reverse(), chatCard);
       } else if (currentTab === 'documents') {
-        box.innerHTML = renderList(`Documents & Quotes (${tl.documents.length})`, tl.documents.slice().reverse(), d => `<div class="stream-top"><span><span class="badge ${d.status==='draft'?'red':'green'}">${d.kind} · ${d.status}</span> ${escHtml(d.title)}</span>${idChip(d.id)}</div><div class="stream-body">at: ${d.at} | effective: ${d.effective} | access_ends: ${d.access_ends}\n${escHtml(d.text_preview)}</div>`);
+        box.innerHTML = renderList(`Documents & Quotes (${tl.documents.length})`, tl.documents.slice().reverse(), d => `<div class="stream-top"><span><span class="badge ${d.status==='draft'?'red':'green'}">${d.kind} · ${d.status}</span> <strong>${refChip(d.title, d.id)}</strong></span><span>${escHtml(d.at)}</span></div><div class="stream-body">effective: ${d.effective} | access_ends: ${d.access_ends}\n${escHtml(d.text_preview)}</div>`);
       } else if (currentTab === 'tasks') {
         box.innerHTML =
-          renderList(`Tasks (${tl.tasks.length})`, tl.tasks, t => `<div class="stream-top"><strong>${escHtml(t.title)}</strong>${idChip(t.id)}</div><div class="stream-body">Owner: <strong>${escHtml(t.owner_name || t.owner)} (${escHtml(t.owner_role || '')})</strong> ${idChip(t.owner)} | Due: ${t.due}\n${escHtml(t.summary)}</div>`) +
-          renderList(`Handoffs (${tl.handoffs.length})`, tl.handoffs, h => `<div class="stream-top"><span class="badge ${h.status==='accepted'?'green':'amber'}">${h.status}</span><span>${idChip(h.id)} · ${h.at}</span></div><div class="stream-body">Task: <strong>${escHtml(h.task_title || h.task)}</strong> ${idChip(h.task)} → To: <strong>${escHtml(h.to_name || h.to)} (${escHtml(h.to_role || '')})</strong> ${idChip(h.to)}</div>`);
+          renderList(`Tasks (${tl.tasks.length})`, tl.tasks, t => `<div class="stream-top"><strong>${refChip(t.title, t.id)}</strong><span>Due: ${escHtml(t.due)}</span></div><div class="stream-body">Owner: <strong>${refChip(`${t.owner_name || t.owner} (${t.owner_role || ''})`, t.owner)}</strong>\n${escHtml(t.summary)}</div>`) +
+          renderList(`Handoffs (${tl.handoffs.length})`, tl.handoffs, h => `<div class="stream-top"><span class="badge ${h.status==='accepted'?'green':'amber'}">${h.status}</span><span>${refChip(h.at, h.id)}</span></div><div class="stream-body">Task: <strong>${refChip(h.task_title || 'Task', h.task)}</strong> → To: <strong>${refChip(`${h.to_name || h.to} (${h.to_role || ''})`, h.to)}</strong></div>`);
       }
     }
 
