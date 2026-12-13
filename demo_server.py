@@ -49,9 +49,20 @@ class AppState:
                 by_task.setdefault(q["task"], []).append(q)
 
         cases: List[Dict[str, Any]] = []
+        seen_labels: Dict[str, int] = {}
         for task_id, qlist in by_task.items():
             qlist_sorted = sorted(qlist, key=lambda x: (parse_ts(x["at"]) or 0, x["id"]))
             t = idx.tasks_by_key.get(("TW", task_id)) or {}
+            room = t.get("room", "")
+            src_doc = idx.docs_by_id.get(("TW", room, t.get("source", "")))
+            raw_ctitle = (src_doc["raw"].get("title") or "") if src_doc else ""
+            # Clean "Pune / Copperleaf Coaches / Night shift renewal SIGNED" -> "Pune · Copperleaf Coaches · Night shift"
+            clean_label = raw_ctitle.replace(" renewal SIGNED", "").replace(" SIGNED", "").replace(" / ", " · ").strip()
+            if not clean_label:
+                clean_label = t.get("title", task_id)
+            seen_labels[clean_label] = seen_labels.get(clean_label, 0) + 1
+            if seen_labels[clean_label] > 1:
+                clean_label = f"{clean_label} (#{seen_labels[clean_label]})"
             # Prefer Pune opening task first
             is_pune = task_id == "x79d7179279ab" or any(q["id"] in ("x29e267e6f08b", "x3f117b2f2c07") for q in qlist)
             # Find authorised lead viewer + unauthorised viewer if present
@@ -67,9 +78,10 @@ class AppState:
                 auth_qs = qlist_sorted
             cases.append({
                 "task_id": task_id,
-                "title": t.get("title", task_id),
+                "title": clean_label,
+                "task_title": t.get("title", task_id),
                 "summary": t.get("summary", ""),
-                "room": t.get("room", ""),
+                "room": room,
                 "is_featured": is_pune,
                 "unauth_question_id": unauth_q,
                 "questions": [
