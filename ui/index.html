@@ -589,7 +589,6 @@
       <select id="caseSelect" class="we-select" style="max-width:290px" onchange="selectCase()"></select>
       <span class="pill live" id="latencyPill">Query: — µs</span>
       <span class="pill" id="costPill">LLM Cost: $0.00</span>
-      <a href="/demos" class="pill" style="text-decoration:none;background:#ECFDF5;color:#065F46;border-color:#A7F3D0">4 UI Layouts →</a>
     </div>
   </header>
 
@@ -700,11 +699,6 @@
     function fmtINR(n) {
       if (n === null || n === undefined) return '—';
       return '₹' + Number(n).toLocaleString('en-IN');
-    }
-
-    function idChip(id) {
-      if (!id) return 'null';
-      return `<span class="code-id clickable" onclick="inspectRecord('${id}')" title="Click to inspect raw source record">${id}</span>`;
     }
 
     function refChip(label, id) {

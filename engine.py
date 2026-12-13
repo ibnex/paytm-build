@@ -603,30 +603,47 @@ class RenewalIndex:
                         "reason": f"Status is '{d.get('status')}', not 'issued'.",
                     })
 
+        # Helper to resolve any task/document ID into a clean human-readable title
+        def _resolve_link_title(link_id: Optional[str]) -> str:
+            if not link_id:
+                return "Other Item"
+            t_obj = self.tasks_by_key.get((org, link_id))
+            if t_obj and t_obj.get("title"):
+                return t_obj["title"]
+            d_obj = self.docs_by_id.get((org, room, link_id))
+            if d_obj and d_obj["raw"].get("title"):
+                return d_obj["raw"]["title"]
+            return "Other Document / Shift"
+
+        vp_staff_pre = self.staff_by_id.get((org, policy["vp"]), {})
+        vp_policy_name = vp_staff_pre.get("name", "Policy VP")
+        this_task_title = task.get("title") or "this reservation task"
+
         # 2. Misleading chats (wrong task link or lookalike VP)
         for c in room_recs.get("chat", ()):
             if (parse_ts(c.get("at")) or 0) > q_at:
                 continue
             txt = c.get("text") or ""
             writer = self.staff_by_id.get((org, c.get("writer")), {})
-            w_name = writer.get("name", c.get("writer"))
+            w_name = writer.get("name", "Team Member")
             if c.get("link") != task["id"]:
                 if any(k in txt.lower() for k in ("done", "approved", "pause")):
+                    other_title = _resolve_link_title(c.get("link"))
                     traps.append({
                         "id": c["id"],
-                        "category": "Chat (Wrong Task Card)",
+                        "category": "Chat (Wrong Task / Document)",
                         "title": f"{w_name}: \"{txt}\"",
-                        "reason": f"Linked to different task {c.get('link')}, NOT reservation task {task['id']}.",
+                        "reason": f"Linked to '{other_title}', NOT '{this_task_title}'.",
                     })
             elif c.get("writer") != policy["vp"] and ("pause" in txt.lower() or "approved" in txt.lower()):
                 traps.append({
                     "id": c["id"],
                     "category": "Chat (Lookalike / Non-Policy Author)",
-                    "title": f"{w_name} ({c.get('writer')}): \"{txt}\"",
-                    "reason": f"Writer {c.get('writer')} does not match active room policy VP {policy['vp']}.",
+                    "title": f"{w_name}: \"{txt}\"",
+                    "reason": f"Sent by a lookalike author, NOT the active room policy VP ({vp_policy_name}).",
                 })
 
-        # 3. Non-qualifying mail (bounced, draft, wrong recipient, missing HOLD prefix)
+        # 3. Non-qualifying mail (bounced, draft, wrong recipient, missing HOLD prefix, or unauthorized sender)
         lot = contract["contract_lot"]
         desk = contract["desk"]
         for m in room_recs.get("mail", ()):
@@ -642,20 +659,22 @@ class RenewalIndex:
                     "title": f"To {m.get('to')}: {m.get('subject')}",
                     "reason": f"Delivery status is '{deliv}'; only 'delivered' to {desk} counts.",
                 })
-            elif deliv == "delivered" and receipt_rec and m["id"] != receipt_rec["id"] and body.startswith("HOLD "):
-                traps.append({
-                    "id": m["id"],
-                    "category": "Mail (Wrong Desk or Lot Code)",
-                    "title": f"To {m.get('to')}: {body.splitlines()[0][:55]}",
-                    "reason": f"Must go to {desk} and start with 'HOLD {lot} / '.",
-                })
-            elif deliv == "delivered" and not receipt_rec and (body.startswith("HOLD ") or to_l == desk):
-                if not body.startswith(f"HOLD {lot} / ") or to_l != desk:
+            elif deliv == "delivered" and (not receipt_rec or m["id"] != receipt_rec["id"]) and (body.startswith("HOLD ") or to_l == desk):
+                if to_l != desk or not body.startswith(f"HOLD {lot} / "):
                     traps.append({
                         "id": m["id"],
                         "category": "Mail (Wrong Desk or Lot Code)",
                         "title": f"To {m.get('to')}: {body.splitlines()[0][:55]}",
                         "reason": f"Must go to {desk} and start with 'HOLD {lot} / '.",
+                    })
+                else:
+                    st = self.staff_by_email.get((org, (m.get("sender") or "").lower()))
+                    s_label = f"{st['name']} ({st.get('role', 'staff')})" if st else (m.get("sender") or "sender")
+                    traps.append({
+                        "id": m["id"],
+                        "category": "Mail (Unauthorized Sender)",
+                        "title": f"From {s_label}: {body.splitlines()[0][:55]}",
+                        "reason": "Only the assigned task owner (at delivery time) or procurement lead can exercise the HOLD clause.",
                     })
 
         # Visible room timeline filtered strictly <= q_at
@@ -670,14 +689,13 @@ class RenewalIndex:
         enriched_chats = []
         for c in vis("chat"):
             w_name, w_role = _staff_meta(c.get("writer"))
-            lnk_task = self.tasks_by_key.get((org, c.get("link") or ""))
             enriched_chats.append(dict(
                 c,
                 writer_name=w_name,
                 writer_role=w_role,
                 is_policy_vp=(c.get("writer") == policy["vp"]),
                 is_this_task=(c.get("link") == task["id"]),
-                link_title=lnk_task.get("title") if lnk_task else c.get("link"),
+                link_title=_resolve_link_title(c.get("link")),
             ))
 
         enriched_tasks = []
@@ -712,11 +730,13 @@ class RenewalIndex:
         agr = result["agreement"]
         app = result["approval"]
 
-        # Internal reminder (private — internal metrics allowed)
+        # Internal reminder (private — internal metrics allowed, human-readable)
+        contract_title = contract["raw"].get("title") or "Signed Contract"
+        quote_title = best_quote["raw"].get("title") or "Supplier Quote"
         internal_msg = (
-            f"Owner: {owner_staff.get('name', owner)} ({owner}) | Action: {nxt['action']} | "
-            f"Reminder op: {nxt['reminder']} (ring: {nxt['ring']}). "
-            f"Contract {agr['source']} (Lot {agr['lot']}), valid quote {prc['quote']}: "
+            f"Owner: {owner_staff.get('name', 'Assigned Buyer')} | Action: {nxt['action']} | "
+            f"Reminder: {nxt['reminder']} (ring: {nxt['ring'] or 'none'}). "
+            f"{contract_title} (Lot {agr['lot']}), {quote_title}: "
             f"annual INR {prc['annual']:,} (+INR {prc['increase']:,}, {prc['bps']} bps), "
             f"year-1 INR {prc['year_one']:,}. "
             f"Over policy limit: {app['over_limit']} | Cleared: {app['cleared']} | Paused: {app['paused']}. "
@@ -725,11 +745,11 @@ class RenewalIndex:
 
         # Sanitized supplier draft (STRICTLY NO internal prices, limits, approvals, or notes)
         if nxt["action"] == "closed":
-            supplier_draft = f"[NO SUPPLIER DRAFT NEEDED] Valid reservation receipt {fup['receipt']} already delivered to {agr['desk']}."
+            supplier_draft = f"[NO SUPPLIER DRAFT NEEDED] Valid HOLD confirmation already delivered to {agr['desk']}."
         elif nxt["action"] == "escalate":
             supplier_draft = f"[CUT-OFF MISSED] Supplier booking window closed at {agr['cutoff']}. Escalate internally before contacting {agr['desk']}."
         elif nxt["action"] == "pause_contact":
-            supplier_draft = f"[SUPPLIER CONTACT PAUSED] VP instruction {app['instruction']} paused supplier contact. Resolve internally before messaging {agr['desk']}."
+            supplier_draft = f"[SUPPLIER CONTACT PAUSED] VP paused supplier contact. Resolve internally before messaging {agr['desk']}."
         else:
             supplier_draft = (
                 f"HOLD {agr['lot']} / Capacity reservation confirmation\n"

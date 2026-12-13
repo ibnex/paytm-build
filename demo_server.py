@@ -132,27 +132,6 @@ class DemoHandler(BaseHTTPRequestHandler):
             self.wfile.write(html)
             return
 
-        demo_routes = {
-            "/demos": (REPO / "ui" / "demos" / "gallery.html", "text/html; charset=utf-8"),
-            "/demo/1": (REPO / "ui" / "demos" / "demo1_brief.html", "text/html; charset=utf-8"),
-            "/demo/2": (REPO / "ui" / "demos" / "demo2_copilot.html", "text/html; charset=utf-8"),
-            "/demo/3": (REPO / "ui" / "demos" / "demo3_pipeline.html", "text/html; charset=utf-8"),
-            "/demo/4": (REPO / "ui" / "demos" / "demo4_warroom.html", "text/html; charset=utf-8"),
-            "/demo/shared.js": (REPO / "ui" / "demos" / "shared.js", "application/javascript; charset=utf-8"),
-        }
-        if parsed.path in demo_routes:
-            fpath, ctype = demo_routes[parsed.path]
-            if not fpath.exists():
-                self._send_json({"error": "Demo file missing"}, 404)
-                return
-            data = fpath.read_bytes()
-            self.send_response(200)
-            self.send_header("Content-Type", ctype)
-            self.send_header("Content-Length", str(len(data)))
-            self.end_headers()
-            self.wfile.write(data)
-            return
-
         if parsed.path == "/health":
             self._send_json({
                 "status": "ok",
