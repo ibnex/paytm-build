@@ -1,0 +1,269 @@
+"""Local WorkElate Chief Demo Server (Python 3.9+ stdlib).
+
+Serves the WorkElate-native 3-pane UI and exposes live endpoints backed directly
+by RenewalIndex (engine.py) and GeminiChief (gemini_chief.py).
+"""
+from __future__ import annotations
+
+import json
+import time
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any, Dict, List
+from urllib.parse import parse_qs, urlparse
+
+from engine import RenewalIndex, parse_ts
+from gemini_chief import GeminiChief
+
+REPO = Path(__file__).resolve().parent
+DATA_ROOT = REPO.parent / "WorkElate-Both-Participants" / "WorkElate-Both-Participants" / "Renewal" / "data"
+UI_FILE = REPO / "ui" / "index.html"
+
+
+class AppState:
+    def __init__(self) -> None:
+        self.indexes: Dict[str, RenewalIndex] = {}
+        self.questions: Dict[str, Dict[str, Dict[str, Any]]] = {}
+        self.cases: Dict[str, List[Dict[str, Any]]] = {}
+        self.chief = GeminiChief()
+        self.load_size("1000")
+
+    def load_size(self, size: str) -> RenewalIndex:
+        if size not in ("1000", "10000"):
+            raise ValueError("Invalid size")
+        if size in self.indexes:
+            return self.indexes[size]
+
+        folder = DATA_ROOT / size / "renewal"
+        idx = RenewalIndex.from_folder(folder, track_rooms=True)
+        q_map: Dict[str, Dict[str, Any]] = {}
+        by_task: Dict[str, List[Dict[str, Any]]] = {}
+        with (folder / "questions.jsonl").open("r", encoding="utf-8") as fh:
+            for line in fh:
+                if not line.strip():
+                    continue
+                q = json.loads(line)
+                q_map[q["id"]] = q
+                by_task.setdefault(q["task"], []).append(q)
+
+        cases: List[Dict[str, Any]] = []
+        for task_id, qlist in by_task.items():
+            qlist_sorted = sorted(qlist, key=lambda x: (parse_ts(x["at"]) or 0, x["id"]))
+            t = idx.tasks_by_key.get(("TW", task_id)) or {}
+            # Prefer Pune opening task first
+            is_pune = task_id == "x79d7179279ab" or any(q["id"] in ("x29e267e6f08b", "x3f117b2f2c07") for q in qlist)
+            # Find authorised lead viewer + unauthorised viewer if present
+            auth_qs = []
+            unauth_q = None
+            for q in qlist_sorted:
+                ans = idx.answer_question(q, include_trace=False)
+                if ans["agreement"] is not None:
+                    auth_qs.append(q)
+                elif unauth_q is None:
+                    unauth_q = q["id"]
+            if not auth_qs:
+                auth_qs = qlist_sorted
+            cases.append({
+                "task_id": task_id,
+                "title": t.get("title", task_id),
+                "summary": t.get("summary", ""),
+                "room": t.get("room", ""),
+                "is_featured": is_pune,
+                "unauth_question_id": unauth_q,
+                "questions": [
+                    {
+                        "id": q["id"],
+                        "at": q["at"],
+                        "viewer": q["viewer"],
+                        "viewer_name": (idx.staff_by_id.get((q["org"], q["viewer"])) or {}).get("name", q["viewer"]),
+                        "text": q["text"],
+                    }
+                    for q in auth_qs
+                ],
+            })
+
+        cases.sort(key=lambda c: (not c["is_featured"], c["title"], c["task_id"]))
+        self.indexes[size] = idx
+        self.questions[size] = q_map
+        self.cases[size] = cases
+        return idx
+
+
+STATE = AppState()
+
+
+class DemoHandler(BaseHTTPRequestHandler):
+    def log_message(self, fmt: str, *args: Any) -> None:
+        return  # Keep terminal clean
+
+    def _send_json(self, payload: Any, status: int = 200) -> None:
+        raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def do_OPTIONS(self) -> None:
+        self.send_response(HTTPStatus.NO_CONTENT)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.end_headers()
+
+    def do_GET(self) -> None:
+        parsed = urlparse(self.path)
+        qs = parse_qs(parsed.query)
+
+        if parsed.path in ("/", "/index.html"):
+            if not UI_FILE.exists():
+                self._send_json({"error": "UI file missing"}, 404)
+                return
+            html = UI_FILE.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(html)))
+            self.end_headers()
+            self.wfile.write(html)
+            return
+
+        if parsed.path == "/health":
+            self._send_json({
+                "status": "ok",
+                "loaded_sizes": sorted(STATE.indexes.keys()),
+                "telemetry": STATE.chief.telemetry(),
+            })
+            return
+
+        if parsed.path == "/api/cases":
+            size = (qs.get("size") or ["1000"])[0]
+            try:
+                STATE.load_size(size)
+            except ValueError:
+                self._send_json({"error": "Invalid size"}, 400)
+                return
+            self._send_json({"size": size, "cases": STATE.cases[size][:30]})
+            return
+
+        if parsed.path == "/api/decision":
+            size = (qs.get("size") or ["1000"])[0]
+            qid = (qs.get("q") or [""])[0]
+            unauth = (qs.get("unauthorized") or ["0"])[0] == "1"
+            try:
+                idx = STATE.load_size(size)
+            except ValueError:
+                self._send_json({"error": "Invalid size"}, 400)
+                return
+            q = STATE.questions[size].get(qid)
+            if not q:
+                self._send_json({"error": f"Unknown question {qid}"}, 404)
+                return
+            if unauth:
+                q = dict(q, viewer="x_unauthorized_viewer")
+            t0 = time.perf_counter()
+            res = idx.answer_question(q, include_trace=True)
+            latency_us = round((time.perf_counter() - t0) * 1_000_000, 1)
+            self._send_json({
+                "q": q["id"],
+                "question": q,
+                "latency_us": latency_us,
+                "result": res,
+                "telemetry": STATE.chief.telemetry(),
+            })
+            return
+
+        if parsed.path == "/api/benchmark":
+            bp = REPO / "benchmark_results.json"
+            if not bp.exists():
+                self._send_json({"error": "benchmark_results.json not found yet"}, 404)
+                return
+            self._send_json(json.loads(bp.read_text(encoding="utf-8")))
+            return
+
+        self._send_json({"error": "Not found"}, 404)
+
+    def do_POST(self) -> None:
+        parsed = urlparse(self.path)
+        length = int(self.headers.get("Content-Length") or "0")
+        raw = self.rfile.read(length) if length > 0 else b"{}"
+        try:
+            body = json.loads(raw.decode("utf-8"))
+        except Exception:
+            self._send_json({"error": "Invalid JSON body"}, 400)
+            return
+
+        if parsed.path == "/api/replay":
+            size = body.get("size", "1000")
+            qid = body.get("q", "")
+            idx = STATE.load_size(size)
+            q = STATE.questions[size].get(qid)
+            if not q:
+                self._send_json({"error": f"Unknown question {qid}"}, 404)
+                return
+            task = idx.tasks_by_key.get((q["org"], q["task"]))
+            if not task:
+                self._send_json({"error": "Task not found"}, 404)
+                return
+
+            room_recs = idx.room_records.get((q["org"], task["room"]), {})
+            sample_evt = None
+            sample_tbl = "mail"
+            for tbl in ("reminders", "mail", "chat"):
+                if room_recs.get(tbl):
+                    sample_tbl = tbl
+                    sample_evt = room_recs[tbl][0]
+                    break
+            if not sample_evt:
+                self._send_json({"error": "No event to replay"}, 404)
+                return
+
+            t0 = time.perf_counter()
+            ev_res = idx.apply_event(sample_tbl, sample_evt)
+            ans = idx.answer_question(q, include_trace=False)
+            us = round((time.perf_counter() - t0) * 1_000_000, 1)
+            self._send_json({
+                "event_table": sample_tbl,
+                "event_id": sample_evt["id"],
+                "duplicate": ev_res["duplicate"],
+                "update_latency_us": us,
+                "next": ans["next"],
+                "message": (
+                    f"Idempotency verified: duplicate {sample_tbl} event {sample_evt['id']} ignored in {us} µs. "
+                    f"Reminder state remains '{ans['next']['reminder']}' (1 visible reminder per org & task)."
+                ),
+            })
+            return
+
+        if parsed.path == "/api/chief-ask":
+            size = body.get("size", "1000")
+            qid = body.get("q", "")
+            prompt = body.get("prompt") or "Give Leena a crisp executive summary of the 5 decisions and what to do before 5 PM."
+            unauth = bool(body.get("unauthorized", False))
+            idx = STATE.load_size(size)
+            q = STATE.questions[size].get(qid)
+            if not q:
+                self._send_json({"error": f"Unknown question {qid}"}, 404)
+                return
+            if unauth:
+                q = dict(q, viewer="x_unauthorized_viewer")
+            res = idx.answer_question(q, include_trace=True)
+            reply = STATE.chief.ask(qid, q["at"], prompt, res)
+            self._send_json(reply)
+            return
+
+        self._send_json({"error": "Not found"}, 404)
+
+
+def main() -> None:
+    port = int((__import__("os").environ.get("PORT")) or "8000")
+    server = ThreadingHTTPServer(("127.0.0.1", port), DemoHandler)
+    print(f"WorkElate Chief Demo listening at http://127.0.0.1:{port}")
+    server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

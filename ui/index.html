@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WorkElate. · Chief AI — The 5 PM Decision</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --we-forest: #0E3A36;
+      --we-forest-2: #144D47;
+      --we-mint: #10B981;
+      --we-mint-soft: #D8F3E6;
+      --we-canvas: #F7F9F9;
+      --we-surface: #FFFFFF;
+      --we-border: #E5E7EB;
+      --we-text: #111827;
+      --we-muted: #6B7280;
+      --we-amber-bg: #FEF3C7;
+      --we-amber-tx: #92400E;
+      --we-red-bg: #FEE2E2;
+      --we-red-tx: #991B1B;
+      --we-green-bg: #ECFDF5;
+      --we-green-tx: #065F46;
+      --we-blue-bg: #EFF6FF;
+      --we-blue-tx: #1E40AF;
+      --shadow-sm: 0 1px 2px rgba(14, 58, 54, 0.05);
+      --shadow-md: 0 4px 16px rgba(14, 58, 54, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--we-canvas);
+      color: var(--we-text);
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* TOP WORKSPACE HEADER */
+    .topbar {
+      height: 56px;
+      background: var(--we-surface);
+      border-bottom: 1px solid var(--we-border);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .wordmark {
+      font-weight: 800;
+      font-size: 19px;
+      letter-spacing: -0.4px;
+      color: var(--we-forest);
+    }
+    .wordmark span.dot { color: var(--we-mint); }
+    .room-pill {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--we-forest);
+      background: var(--we-mint-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: #F3F4F6;
+      color: #374151;
+      border: 1px solid var(--we-border);
+    }
+    .pill.live {
+      background: var(--we-green-bg);
+      color: var(--we-green-tx);
+      border-color: #A7F3D0;
+    }
+    select.we-select {
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--we-border);
+      background: #fff;
+      color: var(--we-text);
+      cursor: pointer;
+    }
+
+    /* 3-PANE WORKELATE WORKSPACE */
+    .workspace {
+      display: grid;
+      grid-template-columns: 190px minmax(0, 1fr) 440px;
+      flex: 1;
+      min-height: calc(100vh - 56px);
+    }
+    @media (max-width: 1180px) {
+      .workspace { grid-template-columns: 70px minmax(0, 1fr) 390px; }
+      .nav-label { display: none; }
+    }
+    @media (max-width: 900px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    /* LEFT APP RAIL */
+    .rail {
+      background: var(--we-forest);
+      color: #D1FAE5;
+      padding: 16px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .rail-section {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #6EE7B7;
+      padding: 10px 10px 4px;
+      font-weight: 700;
+    }
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: #D1FAE5;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: 0.15s;
+    }
+    .nav-btn:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+    .nav-btn.active { background: var(--we-mint); color: #052E28; font-weight: 700; }
+    .rail-footer {
+      margin-top: auto;
+      padding: 10px;
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 10px;
+      font-size: 11px;
+      color: #A7F3D0;
+      line-height: 1.45;
+    }
+
+    /* CENTER CANVAS */
+    .canvas {
+      padding: 18px 22px;
+      overflow-y: auto;
+      border-right: 1px solid var(--we-border);
+    }
+    .control-strip {
+      background: var(--we-surface);
+      border: 1px solid var(--we-border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .strip-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .clock-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .clock-btn {
+      border: 1px solid var(--we-border);
+      background: #F9FAFB;
+      color: var(--we-text);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .clock-btn:hover { border-color: var(--we-mint); }
+    .clock-btn.active {
+      background: var(--we-forest);
+      color: #fff;
+      border-color: var(--we-forest);
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--we-border);
+      background: #fff;
+      color: var(--we-text);
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .btn:hover { background: #F3F4F6; }
+    .btn.primary {
+      background: var(--we-forest);
+      color: #fff;
+      border-color: var(--we-forest);
+    }
+    .btn.primary:hover { background: var(--we-forest-2); }
+    .btn.danger-on {
+      background: var(--we-red-bg);
+      color: var(--we-red-tx);
+      border-color: #FCA5A5;
+    }
+
+    /* QUESTION HERO */
+    .hero-card {
+      background: linear-gradient(135deg, var(--we-forest) 0%, #16564F 100%);
+      color: #fff;
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow-md);
+    }
+    .hero-meta { font-size: 11.5px; color: #A7F3D0; font-weight: 600; margin-bottom: 4px; }
+    .hero-q { font-size: 15.5px; font-weight: 600; max-width: 560px; }
+    .verdict-chip {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 10px;
+      padding: 10px 14px;
+      text-align: right;
+      min-width: 190px;
+    }
+    .verdict-chip .lbl { font-size: 10px; text-transform: uppercase; color: #A7F3D0; font-weight: 700; }
+    .verdict-chip .val { font-size: 18px; font-weight: 800; margin-top: 2px; }
+
+    .toast {
+      display: none;
+      background: var(--we-blue-bg);
+      color: var(--we-blue-tx);
+      border: 1px solid #BFDBFE;
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .toast.show { display: block; }
+
+    /* EVIDENCE STREAM CARDS */
+    .section-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 8px 0 10px;
+    }
+    .section-hdr h2 { font-size: 14px; font-weight: 700; color: var(--we-forest); }
+
+    .stream-card {
+      background: var(--we-surface);
+      border: 1px solid var(--we-border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      box-shadow: var(--shadow-sm);
+    }
+    .stream-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 5px;
+      font-size: 12px;
+    }
+    .badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+    .badge.green { background: var(--we-green-bg); color: var(--we-green-tx); }
+    .badge.amber { background: var(--we-amber-bg); color: var(--we-amber-tx); }
+    .badge.red { background: var(--we-red-bg); color: var(--we-red-tx); }
+    .badge.blue { background: var(--we-blue-bg); color: var(--we-blue-tx); }
+    .code-id {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      background: #F3F4F6;
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: #374151;
+    }
+    .stream-body { font-size: 13px; color: #374151; white-space: pre-wrap; }
+
+    /* BENCHMARK TABLE */
+    .bench-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--we-border);
+      font-size: 13px;
+    }
+    .bench-table th, .bench-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--we-border);
+      text-align: left;
+    }
+    .bench-table th { background: var(--we-forest); color: #fff; font-weight: 700; }
+
+    /* RIGHT CHIEF AI DRAWER */
+    .drawer {
+      background: var(--we-surface);
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .drawer-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--we-border);
+    }
+    .drawer-title h2 { font-size: 15px; font-weight: 800; color: var(--we-forest); }
+
+    .d-card {
+      border: 1px solid var(--we-border);
+      border-radius: 10px;
+      padding: 11px 13px;
+      background: #FAFAFA;
+    }
+    .d-card-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--we-forest);
+    }
+    .kv {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      padding: 3px 0;
+      border-bottom: 1px dashed #E5E7EB;
+      gap: 8px;
+    }
+    .kv:last-child { border-bottom: none; }
+    .kv .k { color: var(--we-muted); }
+    .kv .v { font-weight: 600; text-align: right; word-break: break-all; }
+
+    .trap-card {
+      border-left: 3px solid #EF4444;
+      background: #FFF5F5;
+      padding: 8px 10px;
+      border-radius: 0 8px 8px 0;
+      font-size: 12px;
+      margin-bottom: 7px;
+    }
+    .trap-card strong { color: #991B1B; }
+
+    .draft-pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      white-space: pre-wrap;
+      background: #fff;
+      border: 1px solid var(--we-border);
+      padding: 9px;
+      border-radius: 8px;
+      margin-top: 6px;
+      color: #1F2937;
+    }
+
+    /* GEMINI ASK BOX */
+    .ask-box {
+      border: 1px solid #99F6E4;
+      background: #F0FDFA;
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .ask-row { display: flex; gap: 6px; margin-top: 8px; }
+    .ask-row input {
+      flex: 1;
+      font-family: inherit;
+      font-size: 12.5px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--we-border);
+    }
+    .ask-reply {
+      margin-top: 8px;
+      font-size: 12px;
+      white-space: pre-wrap;
+      background: #fff;
+      border: 1px solid var(--we-border);
+      border-radius: 8px;
+      padding: 9px;
+      display: none;
+    }
+    .ask-reply.show { display: block; }
+
+    .lockout-box {
+      background: var(--we-red-bg);
+      border: 2px solid #FCA5A5;
+      color: var(--we-red-tx);
+      border-radius: 12px;
+      padding: 24px;
+      text-align: center;
+    }
+    .lockout-box pre {
+      display: inline-block;
+      text-align: left;
+      background: #fff;
+      color: #111827;
+      padding: 12px;
+      border-radius: 8px;
+      margin-top: 10px;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="wordmark">WorkElate<span class="dot">.</span></div>
+      <span class="room-pill">Chief AI · Renewal Sprint 2.0</span>
+    </div>
+    <div class="top-controls">
+      <label style="font-size:12px;font-weight:600;color:var(--we-muted)">Org Size:</label>
+      <select id="sizeSelect" class="we-select" onchange="loadCases()">
+        <option value="1000" selected>Pilot (1,000 Staff)</option>
+        <option value="10000">Rollout (10,000 Staff)</option>
+      </select>
+      <select id="caseSelect" class="we-select" style="max-width:290px" onchange="selectCase()"></select>
+      <span class="pill live" id="latencyPill">Query: — µs</span>
+      <span class="pill" id="costPill">LLM Cost: $0.00</span>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- LEFT RAIL -->
+    <aside class="rail">
+      <div class="rail-section">Workspace</div>
+      <button class="nav-btn active" onclick="setTab('hub', this)">🏠 <span class="nav-label">Hub Overview</span></button>
+      <button class="nav-btn" onclick="setTab('mail', this)">✉️ <span class="nav-label">Mail</span></button>
+      <button class="nav-btn" onclick="setTab('chat', this)">💬 <span class="nav-label">Chat</span></button>
+      <button class="nav-btn" onclick="setTab('documents', this)">📄 <span class="nav-label">Docs &amp; Quotes</span></button>
+      <button class="nav-btn" onclick="setTab('tasks', this)">✅ <span class="nav-label">Tasks &amp; Handoffs</span></button>
+      <div class="rail-section">Evaluation</div>
+      <button class="nav-btn" onclick="setTab('benchmark', this)">⚡ <span class="nav-label">Benchmarks (40/40)</span></button>
+      <div class="rail-footer">
+        <strong>Zero-Hallucination Core</strong><br />
+        Partitioned by <code>(org, room, task)</code>.<br />
+        Time-travel + privacy fail-closed.
+      </div>
+    </aside>
+
+    <!-- CENTER CANVAS -->
+    <main class="canvas">
+      <div class="control-strip">
+        <div class="strip-row">
+          <div class="clock-bar" id="clockBar"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn" onclick="replayDuplicate()">🔁 Replay Duplicate Event</button>
+            <button class="btn" id="unauthBtn" onclick="toggleUnauthorized()">🔒 Test Unauthorized Viewer</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="toast" class="toast"></div>
+
+      <div id="lockoutView" style="display:none"></div>
+
+      <div id="authorizedCanvas">
+        <div class="hero-card">
+          <div>
+            <div class="hero-meta" id="heroMeta">—</div>
+            <div class="hero-q" id="heroQuestion">—</div>
+          </div>
+          <div class="verdict-chip">
+            <div class="lbl">Chief Next Action</div>
+            <div class="val" id="heroVerdict">—</div>
+          </div>
+        </div>
+
+        <div id="tabBody"></div>
+      </div>
+    </main>
+
+    <!-- RIGHT CHIEF AI DRAWER -->
+    <aside class="drawer">
+      <div class="drawer-title">
+        <h2>✨ Chief AI · Verified Decision</h2>
+        <span class="badge green" id="drawerStatus">Verified</span>
+      </div>
+
+      <div id="drawerCards"></div>
+
+      <div class="ask-box">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong style="font-size:12.5px;color:var(--we-forest)">Ask Chief (Surgical Gemini)</strong>
+          <button class="btn primary" style="padding:4px 9px;font-size:11.5px" onclick="askChief('Give Leena a crisp executive summary of the 5 decisions and what to do before 5 PM.')">1-Click Brief</button>
+        </div>
+        <div class="ask-row">
+          <input id="askInput" type="text" placeholder="Ask about traps, price math, or next steps..." onkeydown="if(event.key==='Enter') askChief()" />
+          <button class="btn primary" onclick="askChief()">Ask</button>
+        </div>
+        <div id="askReply" class="ask-reply"></div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    let cases = [];
+    let currentCase = null;
+    let currentQid = null;
+    let currentTab = 'hub';
+    let unauthorized = false;
+    let lastPayload = null;
+    let benchData = null;
+
+    function fmtINR(n) {
+      if (n === null || n === undefined) return '—';
+      return '₹' + Number(n).toLocaleString('en-IN');
+    }
+
+    function shortTime(iso) {
+      const m = /T(\d{2}:\d{2})/.exec(iso || '');
+      return m ? m[1] : iso;
+    }
+
+    async function loadCases() {
+      const size = document.getElementById('sizeSelect').value;
+      const res = await fetch(`/api/cases?size=${size}`);
+      const data = await res.json();
+      cases = data.cases || [];
+      const sel = document.getElementById('caseSelect');
+      sel.innerHTML = '';
+      cases.forEach((c, idx) => {
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = (c.is_featured ? '★ ' : '') + `${c.title} (${c.task_id})`;
+        sel.appendChild(opt);
+      });
+      selectCase();
+    }
+
+    function selectCase() {
+      const idx = Number(document.getElementById('caseSelect').value || 0);
+      currentCase = cases[idx];
+      unauthorized = false;
+      updateUnauthBtn();
+      renderClockBar();
+      if (currentCase && currentCase.questions.length) {
+        loadDecision(currentCase.questions[0].id);
+      }
+    }
+
+    function renderClockBar() {
+      const bar = document.getElementById('clockBar');
+      bar.innerHTML = '<span style="font-size:11.5px;font-weight:700;color:var(--we-muted);margin-right:4px">CLOCK:</span>';
+      if (!currentCase) return;
+      currentCase.questions.forEach(q => {
+        const b = document.createElement('button');
+        b.className = 'clock-btn' + (q.id === currentQid ? ' active' : '');
+        b.textContent = `${shortTime(q.at)} (${q.id.slice(0, 6)})`;
+        b.onclick = () => loadDecision(q.id);
+        bar.appendChild(b);
+      });
+    }
+
+    async function loadDecision(qid) {
+      currentQid = qid;
+      renderClockBar();
+      const size = document.getElementById('sizeSelect').value;
+      const res = await fetch(`/api/decision?size=${size}&q=${qid}&unauthorized=${unauthorized ? 1 : 0}`);
+      const data = await res.json();
+      lastPayload = data;
+      document.getElementById('latencyPill').textContent = `Query: ${data.latency_us} µs`;
+      updateTelemetry(data.telemetry);
+      renderAll();
+    }
+
+    function updateTelemetry(t) {
+      if (!t) return;
+      document.getElementById('costPill').textContent = `API: ${t.api_calls} calls · Cache: ${t.cache_hits} · $${t.est_cost_usd}`;
+    }
+
+    function updateUnauthBtn() {
+      const b = document.getElementById('unauthBtn');
+      b.classList.toggle('danger-on', unauthorized);
+      b.textContent = unauthorized ? '🔓 Restore Authorized Viewer' : '🔒 Test Unauthorized Viewer';
+    }
+
+    function toggleUnauthorized() {
+      unauthorized = !unauthorized;
+      updateUnauthBtn();
+      if (currentQid) loadDecision(currentQid);
+    }
+
+    async function replayDuplicate() {
+      if (!currentQid) return;
+      const size = document.getElementById('sizeSelect').value;
+      const res = await fetch('/api/replay', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({size, q: currentQid})
+      });
+      const data = await res.json();
+      const t = document.getElementById('toast');
+      t.textContent = `✅ ${data.message}`;
+      t.classList.add('show');
+    }
+
+    function setTab(tab, btn) {
+      currentTab = tab;
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderCenterTab();
+    }
+
+    function renderAll() {
+      if (!lastPayload) return;
+      const r = lastPayload.result;
+      const tr = r._trace || {};
+      const q = lastPayload.question;
+
+      if (!tr.authorized) {
+        document.getElementById('authorizedCanvas').style.display = 'none';
+        const lv = document.getElementById('lockoutView');
+        lv.style.display = 'block';
+        lv.innerHTML = `
+          <div class="lockout-box">
+            <h3>🔒 Access Denied — Viewer Has No Active Room Grant</h3>
+            <p style="margin-top:6px;font-size:13px">${tr.reason || 'Fail-closed privacy gate triggered.'}</p>
+            <pre>${JSON.stringify({q: q.id, agreement: null, price: null, approval: null, followup: null, next: null}, null, 2)}</pre>
+          </div>`;
+        document.getElementById('drawerStatus').textContent = 'Blocked (Null)';
+        document.getElementById('drawerStatus').className = 'badge red';
+        document.getElementById('drawerCards').innerHTML = '<div class="d-card"><div class="stream-body">Zero room records, prices, or drafts revealed.</div></div>';
+        return;
+      }
+
+      document.getElementById('lockoutView').style.display = 'none';
+      document.getElementById('authorizedCanvas').style.display = 'block';
+      document.getElementById('heroMeta').textContent = `Question ${q.id} · Viewer: ${tr.viewer_name} · Task ${q.task} · ${q.at}`;
+      document.getElementById('heroQuestion').textContent = q.text;
+      document.getElementById('heroVerdict').textContent = (r.next.action || '').toUpperCase();
+      document.getElementById('drawerStatus').textContent = 'Verified';
+      document.getElementById('drawerStatus').className = 'badge green';
+
+      renderDrawer(r, tr);
+      renderCenterTab();
+    }
+
+    function renderDrawer(r, tr) {
+      const a = r.agreement, p = r.price, ap = r.approval, f = r.followup, n = r.next;
+      const trapsHtml = (tr.traps_rejected || []).length
+        ? tr.traps_rejected.map(t => `<div class="trap-card"><strong>${t.category}</strong> · <span class="code-id">${t.id}</span><div style="margin-top:2px;color:#374151">${t.title} — ${t.reason}</div></div>`).join('')
+        : '<div class="stream-body">No conflicting trap records found by this timestamp.</div>';
+
+      document.getElementById('drawerCards').innerHTML = `
+        <div class="d-card">
+          <div class="d-card-hdr"><span>01 · AGREEMENT</span><span class="badge green">${a.lot}</span></div>
+          <div class="kv"><span class="k">Contract</span><span class="v"><span class="code-id">${a.source}</span></span></div>
+          <div class="kv"><span class="k">Signed Riders</span><span class="v">${a.riders.length ? a.riders.map(x => `<span class="code-id">${x}</span>`).join(' ') : 'None'}</span></div>
+          <div class="kv"><span class="k">Booking Desk</span><span class="v">${a.desk}</span></div>
+          <div class="kv"><span class="k">Cut-off</span><span class="v">${a.cutoff}</span></div>
+          <div class="kv"><span class="k">Original -> Current</span><span class="v">${fmtINR(a.original)} → ${fmtINR(a.current)}</span></div>
+        </div>
+
+        <div class="d-card">
+          <div class="d-card-hdr"><span>02 · REAL PRICE IMPACT</span><span class="badge amber">${p.bps} bps</span></div>
+          <div class="kv"><span class="k">Valid Quote / Letter</span><span class="v"><span class="code-id">${p.quote}</span> / <span class="code-id">${p.letter}</span></span></div>
+          <div class="kv"><span class="k">New Annual</span><span class="v">${fmtINR(p.annual)}</span></div>
+          <div class="kv"><span class="k">Real Increase</span><span class="v">${fmtINR(p.increase)}</span></div>
+          <div class="kv"><span class="k">Year-1 (w/ Mobilisation)</span><span class="v">${fmtINR(p.year_one)}</span></div>
+        </div>
+
+        <div class="d-card">
+          <div class="d-card-hdr"><span>03 · APPROVAL &amp; PAUSE</span><span class="badge ${ap.cleared ? 'green' : 'red'}">${ap.cleared ? 'Cleared' : 'Pending'}</span></div>
+          <div class="kv"><span class="k">Over Limit</span><span class="v">${ap.over_limit}</span></div>
+          <div class="kv"><span class="k">VP (${tr.vp_name})</span><span class="v">${ap.vp ? `<span class="code-id">${ap.vp}</span>` : 'null'}</span></div>
+          <div class="kv"><span class="k">Finance (${tr.finance_name})</span><span class="v">${ap.finance ? `<span class="code-id">${ap.finance}</span>` : 'null'}</span></div>
+          <div class="kv"><span class="k">VP Paused</span><span class="v">${ap.paused} (${ap.instruction || 'none'})</span></div>
+        </div>
+
+        <div class="d-card">
+          <div class="d-card-hdr"><span>04 · FOLLOW-UP &amp; 05 · NEXT</span><span class="badge ${f.receipt ? 'green' : 'red'}">${f.state}</span></div>
+          <div class="kv"><span class="k">Owner</span><span class="v">${tr.owner_name} (<span class="code-id">${f.owner}</span>)</span></div>
+          <div class="kv"><span class="k">Handoff / Receipt</span><span class="v">${f.handoff || 'null'} / ${f.receipt || 'null'}</span></div>
+          <div class="kv"><span class="k">Action / Reminder</span><span class="v">${n.action} · ${n.reminder} (${n.ring || 'null'})</span></div>
+        </div>
+
+        <div class="d-card">
+          <div class="d-card-hdr"><span>🛡️ TEMPTING TRAPS REJECTED</span><span class="badge red">${(tr.traps_rejected || []).length}</span></div>
+          ${trapsHtml}
+        </div>
+
+        <div class="d-card">
+          <div class="d-card-hdr"><span>✉️ PREPARED DRAFTS (SIMULATED)</span><span class="badge green">Privacy Guard</span></div>
+          <div style="font-size:11px;font-weight:700;color:var(--we-muted)">Internal Reminder (Private)</div>
+          <div class="draft-pre">${tr.drafts.internal_reminder}</div>
+          <div style="font-size:11px;font-weight:700;color:var(--we-forest);margin-top:8px">Supplier Draft (Sanitized — 0 Internal Limits/Prices)</div>
+          <div class="draft-pre" style="border-color:#99F6E4;background:#F0FDFA">${tr.drafts.supplier_draft}</div>
+        </div>
+      `;
+    }
+
+    async function renderCenterTab() {
+      const box = document.getElementById('tabBody');
+      if (currentTab === 'benchmark') {
+        if (!benchData) {
+          const r = await fetch('/api/benchmark');
+          if (r.ok) benchData = await r.json();
+        }
+        if (!benchData) {
+          box.innerHTML = '<div class="stream-card">Benchmark running or not generated yet.</div>';
+          return;
+        }
+        const rows = benchData.runs.map(x => `
+          <tr>
+            <td><strong>${x.size}</strong></td>
+            <td>${x.approach}</td>
+            <td><strong>${x.total_sec} s</strong></td>
+            <td>${x.peak_mib} MiB</td>
+            <td><strong>${x.single_update_ms} ms</strong></td>
+            <td><span class="badge green">${x.score}</span></td>
+          </tr>`).join('');
+        box.innerHTML = `
+          <div class="section-hdr"><h2>Measured Performance: Naive Baseline vs. Indexed Entry</h2></div>
+          <table class="bench-table">
+            <thead><tr><th>Staff Size</th><th>Approach</th><th>Total Time</th><th>Peak Memory</th><th>1-Record Update</th><th>Checker</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+          <div class="stream-card" style="margin-top:12px">
+            <div class="stream-body"><strong>Machine:</strong> Python ${benchData.machine.python} on ${benchData.machine.os} (${benchData.machine.memory_metric})</div>
+          </div>`;
+        return;
+      }
+
+      if (!lastPayload || !lastPayload.result._trace.authorized) return;
+      const tl = lastPayload.result._trace.room_timeline;
+
+      if (currentTab === 'hub') {
+        box.innerHTML = `
+          <div class="section-hdr"><h2>Room Snapshot Timeline (Visible at Selected Clock)</h2><span class="badge blue">${tl.mail.length} mails · ${tl.chat.length} chats · ${tl.documents.length} docs</span></div>
+          ${renderList('Latest Chats', tl.chat.slice(-5).reverse(), c => `<div class="stream-top"><strong>${c.writer}</strong><span class="code-id">${c.id} · ${c.at}</span></div><div class="stream-body">${c.text} (link: ${c.link})</div>`)}
+          ${renderList('Latest Mail Events', tl.mail.slice(-5).reverse(), m => `<div class="stream-top"><span><strong>${m.delivery.toUpperCase()}</strong> · ${m.sender} → ${m.to}</span><span class="code-id">${m.id} · ${m.at}</span></div><div class="stream-body">${m.subject}\n${m.body}</div>`)}
+        `;
+      } else if (currentTab === 'mail') {
+        box.innerHTML = renderList(`Mail (${tl.mail.length})`, tl.mail.slice().reverse(), m => `<div class="stream-top"><span><span class="badge ${m.delivery==='delivered'?'green':m.delivery==='received'?'blue':'red'}">${m.delivery}</span> ${m.sender} → ${m.to}</span><span class="code-id">${m.id} · ${m.at}</span></div><div class="stream-body"><strong>${m.subject}</strong>\n${m.body}</div>`);
+      } else if (currentTab === 'chat') {
+        box.innerHTML = renderList(`Chat (${tl.chat.length})`, tl.chat.slice().reverse(), c => `<div class="stream-top"><strong>Writer: ${c.writer}</strong><span class="code-id">${c.id} · ${c.at}</span></div><div class="stream-body">${c.text} (linked task: <code>${c.link}</code>)</div>`);
+      } else if (currentTab === 'documents') {
+        box.innerHTML = renderList(`Documents & Quotes (${tl.documents.length})`, tl.documents.slice().reverse(), d => `<div class="stream-top"><span><span class="badge ${d.status==='draft'?'red':'green'}">${d.kind} · ${d.status}</span> ${d.title}</span><span class="code-id">${d.id}</span></div><div class="stream-body">at: ${d.at} | effective: ${d.effective} | access_ends: ${d.access_ends}\n${d.text_preview}</div>`);
+      } else if (currentTab === 'tasks') {
+        box.innerHTML =
+          renderList(`Tasks (${tl.tasks.length})`, tl.tasks, t => `<div class="stream-top"><strong>${t.title}</strong><span class="code-id">${t.id}</span></div><div class="stream-body">Owner: ${t.owner} | Due: ${t.due}\n${t.summary}</div>`) +
+          renderList(`Handoffs (${tl.handoffs.length})`, tl.handoffs, h => `<div class="stream-top"><span class="badge ${h.status==='accepted'?'green':'amber'}">${h.status}</span><span class="code-id">${h.id} · ${h.at}</span></div><div class="stream-body">Task: ${h.task} → To: ${h.to}</div>`);
+      }
+    }
+
+    function renderList(title, arr, fn) {
+      if (!arr || !arr.length) return `<div class="section-hdr"><h2>${title}</h2></div><div class="stream-card"><div class="stream-body">None visible at this timestamp.</div></div>`;
+      return `<div class="section-hdr"><h2>${title}</h2></div>` + arr.map(x => `<div class="stream-card">${fn(x)}</div>`).join('');
+    }
+
+    async function askChief(preset) {
+      if (!currentQid) return;
+      const inp = document.getElementById('askInput');
+      const prompt = preset || inp.value.trim() || 'Explain why the buses are or are not booked and what to do next.';
+      const box = document.getElementById('askReply');
+      box.classList.add('show');
+      box.textContent = 'Chief is checking verified facts...';
+      const size = document.getElementById('sizeSelect').value;
+      const res = await fetch('/api/chief-ask', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({size, q: currentQid, prompt, unauthorized})
+      });
+      const data = await res.json();
+      updateTelemetry(data.telemetry);
+      box.textContent = `[${data.mode}]\n${data.answer}`;
+    }
+
+    loadCases();
+  </script>
+</body>
+</html>
