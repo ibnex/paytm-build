@@ -663,6 +663,44 @@ class RenewalIndex:
             items = [r for r in room_recs.get(tbl, ()) if (parse_ts(r.get("at")) or 0) <= q_at]
             return sorted(items, key=lambda x: parse_ts(x.get("at")) or 0)
 
+        def _staff_meta(sid: Optional[str]) -> Tuple[str, str]:
+            st = self.staff_by_id.get((org, sid or ""), {})
+            return st.get("name", sid or ""), st.get("role", "staff")
+
+        enriched_chats = []
+        for c in vis("chat"):
+            w_name, w_role = _staff_meta(c.get("writer"))
+            lnk_task = self.tasks_by_key.get((org, c.get("link") or ""))
+            enriched_chats.append(dict(
+                c,
+                writer_name=w_name,
+                writer_role=w_role,
+                is_policy_vp=(c.get("writer") == policy["vp"]),
+                is_this_task=(c.get("link") == task["id"]),
+                link_title=lnk_task.get("title") if lnk_task else c.get("link"),
+            ))
+
+        enriched_tasks = []
+        for t_rec in vis("tasks"):
+            o_name, o_role = _staff_meta(t_rec.get("owner"))
+            enriched_tasks.append(dict(t_rec, owner_name=o_name, owner_role=o_role))
+
+        enriched_handoffs = []
+        for h_rec in vis("handoffs"):
+            to_name, to_role = _staff_meta(h_rec.get("to"))
+            h_task = self.tasks_by_key.get((org, h_rec.get("task") or ""))
+            enriched_handoffs.append(dict(
+                h_rec,
+                to_name=to_name,
+                to_role=to_role,
+                task_title=h_task.get("title") if h_task else h_rec.get("task"),
+            ))
+
+        enriched_mail = []
+        for m_rec in vis("mail"):
+            st = self.staff_by_email.get((org, (m_rec.get("sender") or "").lower()))
+            enriched_mail.append(dict(m_rec, sender_name=st.get("name") if st else None))
+
         owner_staff = self.staff_by_id.get((org, owner), {})
         viewer_staff = self.staff_by_id.get((org, q["viewer"]), {})
         vp_staff = self.staff_by_id.get((org, policy["vp"]), {})
@@ -720,17 +758,35 @@ class RenewalIndex:
                 "vp_instruction": vp_chat["id"] if vp_chat else None,
                 "receipt": receipt_rec["id"] if receipt_rec else None,
             },
+            "labels": {
+                "contract_title": contract["raw"].get("title") or contract["id"],
+                "riders": [
+                    {
+                        "id": a["id"],
+                        "title": a["raw"].get("title") or a["id"],
+                        "series": a.get("series"),
+                        "standby": a.get("standby", 0),
+                        "service_credit": a.get("service_credit", 0),
+                    }
+                    for a in chosen_amends
+                ],
+                "quote_title": best_quote["raw"].get("title") or best_quote["id"],
+                "vp_decision": vp_vote.get("decision") if vp_vote else "pending",
+                "finance_decision": fin_vote.get("decision") if fin_vote else "pending",
+                "policy_max_bps": policy.get("max_bps"),
+                "policy_year_one_limit": policy.get("year_one_limit"),
+            },
             "traps_rejected": traps[:10],
             "room_timeline": {
-                "tasks": vis("tasks"),
-                "mail": vis("mail"),
-                "chat": vis("chat"),
+                "tasks": enriched_tasks,
+                "mail": enriched_mail,
+                "chat": enriched_chats,
                 "documents": [
                     {k: v for k, v in d.items() if k != "text"} | {"text_preview": (d.get("text") or "")[:240]}
                     for d in vis("documents")
                 ],
                 "signoffs": vis("signoffs"),
-                "handoffs": vis("handoffs"),
+                "handoffs": enriched_handoffs,
                 "reminders": vis("reminders"),
             },
             "drafts": {

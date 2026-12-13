@@ -564,6 +564,7 @@
       <select id="caseSelect" class="we-select" style="max-width:290px" onchange="selectCase()"></select>
       <span class="pill live" id="latencyPill">Query: — µs</span>
       <span class="pill" id="costPill">LLM Cost: $0.00</span>
+      <a href="/demos" class="pill" style="text-decoration:none;background:#ECFDF5;color:#065F46;border-color:#A7F3D0">4 UI Layouts →</a>
     </div>
   </header>
 
@@ -813,6 +814,10 @@
 
     function renderDrawer(r, tr) {
       const a = r.agreement, p = r.price, ap = r.approval, f = r.followup, n = r.next;
+      const L = tr.labels || {};
+      const ridersHtml = (L.riders && L.riders.length)
+        ? L.riders.map(x => `<div>Rider ${escHtml(x.series || '')} (${x.standby ? '+'+fmtINR(x.standby)+'/yr' : '-'+fmtINR(x.service_credit)+'/yr'}) ${idChip(x.id)}</div>`).join('')
+        : (a.riders.length ? a.riders.map(x => idChip(x)).join(' ') : 'None');
       const trapsHtml = (tr.traps_rejected || []).length
         ? tr.traps_rejected.map(t => `<div class="trap-card"><strong>${t.category}</strong> · ${idChip(t.id)}<div style="margin-top:2px;color:#374151">${escHtml(t.title)} — ${escHtml(t.reason)}</div></div>`).join('')
         : '<div class="stream-body">No conflicting trap records found by this timestamp.</div>';
@@ -820,8 +825,8 @@
       document.getElementById('drawerCards').innerHTML = `
         <div class="d-card">
           <div class="d-card-hdr"><span>01 · AGREEMENT</span><span class="badge green">${a.lot}</span></div>
-          <div class="kv"><span class="k">Contract</span><span class="v">${idChip(a.source)}</span></div>
-          <div class="kv"><span class="k">Signed Riders</span><span class="v">${a.riders.length ? a.riders.map(x => idChip(x)).join(' ') : 'None'}</span></div>
+          <div class="kv"><span class="k">Contract</span><span class="v">${escHtml(L.contract_title || '')} ${idChip(a.source)}</span></div>
+          <div class="kv"><span class="k">Signed Riders</span><span class="v">${ridersHtml}</span></div>
           <div class="kv"><span class="k">Booking Desk</span><span class="v">${a.desk}</span></div>
           <div class="kv"><span class="k">Cut-off</span><span class="v">${a.cutoff}</span></div>
           <div class="kv"><span class="k">Original -> Current</span><span class="v">${fmtINR(a.original)} → ${fmtINR(a.current)}</span></div>
@@ -829,7 +834,8 @@
 
         <div class="d-card">
           <div class="d-card-hdr"><span>02 · REAL PRICE IMPACT</span><span class="badge amber">${p.bps} bps</span></div>
-          <div class="kv"><span class="k">Valid Quote / Letter</span><span class="v">${idChip(p.quote)} / ${idChip(p.letter)}</span></div>
+          <div class="kv"><span class="k">Valid Quote</span><span class="v">${escHtml(L.quote_title || '')} ${idChip(p.quote)}</span></div>
+          <div class="kv"><span class="k">Supplier Email</span><span class="v">${idChip(p.letter)}</span></div>
           <div class="kv"><span class="k">New Annual</span><span class="v">${fmtINR(p.annual)}</span></div>
           <div class="kv"><span class="k">Real Increase</span><span class="v">${fmtINR(p.increase)}</span></div>
           <div class="kv"><span class="k">Year-1 (w/ Mobilisation)</span><span class="v">${fmtINR(p.year_one)}</span></div>
@@ -837,10 +843,10 @@
 
         <div class="d-card">
           <div class="d-card-hdr"><span>03 · APPROVAL &amp; PAUSE</span><span class="badge ${ap.cleared ? 'green' : 'red'}">${ap.cleared ? 'Cleared' : 'Pending'}</span></div>
-          <div class="kv"><span class="k">Over Limit</span><span class="v">${ap.over_limit}</span></div>
-          <div class="kv"><span class="k">VP (${tr.vp_name})</span><span class="v">${ap.vp ? idChip(ap.vp) : 'null'}</span></div>
-          <div class="kv"><span class="k">Finance (${tr.finance_name})</span><span class="v">${ap.finance ? idChip(ap.finance) : 'null'}</span></div>
-          <div class="kv"><span class="k">VP Paused</span><span class="v">${ap.paused} (${ap.instruction ? idChip(ap.instruction) : 'none'})</span></div>
+          <div class="kv"><span class="k">Over Limit</span><span class="v">${ap.over_limit ? 'Yes' : 'No'} (limit ${L.policy_max_bps ?? '—'} bps)</span></div>
+          <div class="kv"><span class="k">VP (${escHtml(tr.vp_name)})</span><span class="v"><strong>${escHtml(L.vp_decision || 'pending')}</strong> ${ap.vp ? idChip(ap.vp) : 'null'}</span></div>
+          <div class="kv"><span class="k">Finance (${escHtml(tr.finance_name)})</span><span class="v"><strong>${escHtml(L.finance_decision || 'pending')}</strong> ${ap.finance ? idChip(ap.finance) : 'null'}</span></div>
+          <div class="kv"><span class="k">VP Paused</span><span class="v">${ap.paused ? 'YES' : 'No'} (${ap.instruction ? idChip(ap.instruction) : 'none'})</span></div>
         </div>
 
         <div class="d-card">
@@ -910,22 +916,29 @@
       if (!lastPayload || !lastPayload.result._trace.authorized) return;
       const tl = lastPayload.result._trace.room_timeline;
 
+      const chatCard = c => {
+        const vpFlag = (c.writer_role === 'vp' && !c.is_policy_vp) ? `<span class="badge red">Not Policy VP</span>` : '';
+        const taskFlag = !c.is_this_task ? `<span class="badge amber">Other Task</span>` : '';
+        return `<div class="stream-top"><span><strong>${escHtml(c.writer_name || c.writer)}</strong> <span style="color:var(--we-muted)">(${escHtml(c.writer_role || '')})</span> ${idChip(c.writer)} ${vpFlag}</span><span>${idChip(c.id)} · ${c.at}</span></div><div class="stream-body">${escHtml(c.text)}\n<span style="font-size:11.5px;color:var(--we-muted)">Task: <strong>${escHtml(c.link_title || c.link)}</strong> ${idChip(c.link)} ${taskFlag}</span></div>`;
+      };
+      const mailSender = m => m.sender_name ? `<strong>${escHtml(m.sender_name)}</strong> (${escHtml(m.sender)})` : escHtml(m.sender);
+
       if (currentTab === 'hub') {
         box.innerHTML = `
           <div class="section-hdr"><h2>Room Snapshot Timeline (Visible at Selected Clock)</h2><span class="badge blue">${tl.mail.length} mails · ${tl.chat.length} chats · ${tl.documents.length} docs</span></div>
-          ${renderList('Latest Chats', tl.chat.slice(-5).reverse(), c => `<div class="stream-top"><strong>${c.writer}</strong><span>${idChip(c.id)} · ${c.at}</span></div><div class="stream-body">${escHtml(c.text)} (link: ${idChip(c.link)})</div>`)}
-          ${renderList('Latest Mail Events', tl.mail.slice(-5).reverse(), m => `<div class="stream-top"><span><strong>${m.delivery.toUpperCase()}</strong> · ${m.sender} → ${m.to}</span><span>${idChip(m.id)} · ${m.at}</span></div><div class="stream-body">${escHtml(m.subject)}\n${escHtml(m.body)}</div>`)}
+          ${renderList('Latest Chats', tl.chat.slice(-5).reverse(), chatCard)}
+          ${renderList('Latest Mail Events', tl.mail.slice(-5).reverse(), m => `<div class="stream-top"><span><strong>${m.delivery.toUpperCase()}</strong> · ${mailSender(m)} → ${escHtml(m.to)}</span><span>${idChip(m.id)} · ${m.at}</span></div><div class="stream-body">${escHtml(m.subject)}\n${escHtml(m.body)}</div>`)}
         `;
       } else if (currentTab === 'mail') {
-        box.innerHTML = renderList(`Mail (${tl.mail.length})`, tl.mail.slice().reverse(), m => `<div class="stream-top"><span><span class="badge ${m.delivery==='delivered'?'green':m.delivery==='received'?'blue':'red'}">${m.delivery}</span> ${m.sender} → ${m.to}</span><span>${idChip(m.id)} · ${m.at}</span></div><div class="stream-body"><strong>${escHtml(m.subject)}</strong>\n${escHtml(m.body)}</div>`);
+        box.innerHTML = renderList(`Mail (${tl.mail.length})`, tl.mail.slice().reverse(), m => `<div class="stream-top"><span><span class="badge ${m.delivery==='delivered'?'green':m.delivery==='received'?'blue':'red'}">${m.delivery}</span> ${mailSender(m)} → ${escHtml(m.to)}</span><span>${idChip(m.id)} · ${m.at}</span></div><div class="stream-body"><strong>${escHtml(m.subject)}</strong>\n${escHtml(m.body)}</div>`);
       } else if (currentTab === 'chat') {
-        box.innerHTML = renderList(`Chat (${tl.chat.length})`, tl.chat.slice().reverse(), c => `<div class="stream-top"><strong>Writer: ${c.writer}</strong><span>${idChip(c.id)} · ${c.at}</span></div><div class="stream-body">${escHtml(c.text)} (linked task: ${idChip(c.link)})</div>`);
+        box.innerHTML = renderList(`Chat (${tl.chat.length})`, tl.chat.slice().reverse(), chatCard);
       } else if (currentTab === 'documents') {
         box.innerHTML = renderList(`Documents & Quotes (${tl.documents.length})`, tl.documents.slice().reverse(), d => `<div class="stream-top"><span><span class="badge ${d.status==='draft'?'red':'green'}">${d.kind} · ${d.status}</span> ${escHtml(d.title)}</span>${idChip(d.id)}</div><div class="stream-body">at: ${d.at} | effective: ${d.effective} | access_ends: ${d.access_ends}\n${escHtml(d.text_preview)}</div>`);
       } else if (currentTab === 'tasks') {
         box.innerHTML =
-          renderList(`Tasks (${tl.tasks.length})`, tl.tasks, t => `<div class="stream-top"><strong>${escHtml(t.title)}</strong>${idChip(t.id)}</div><div class="stream-body">Owner: ${idChip(t.owner)} | Due: ${t.due}\n${escHtml(t.summary)}</div>`) +
-          renderList(`Handoffs (${tl.handoffs.length})`, tl.handoffs, h => `<div class="stream-top"><span class="badge ${h.status==='accepted'?'green':'amber'}">${h.status}</span><span>${idChip(h.id)} · ${h.at}</span></div><div class="stream-body">Task: ${idChip(h.task)} → To: ${idChip(h.to)}</div>`);
+          renderList(`Tasks (${tl.tasks.length})`, tl.tasks, t => `<div class="stream-top"><strong>${escHtml(t.title)}</strong>${idChip(t.id)}</div><div class="stream-body">Owner: <strong>${escHtml(t.owner_name || t.owner)} (${escHtml(t.owner_role || '')})</strong> ${idChip(t.owner)} | Due: ${t.due}\n${escHtml(t.summary)}</div>`) +
+          renderList(`Handoffs (${tl.handoffs.length})`, tl.handoffs, h => `<div class="stream-top"><span class="badge ${h.status==='accepted'?'green':'amber'}">${h.status}</span><span>${idChip(h.id)} · ${h.at}</span></div><div class="stream-body">Task: <strong>${escHtml(h.task_title || h.task)}</strong> ${idChip(h.task)} → To: <strong>${escHtml(h.to_name || h.to)} (${escHtml(h.to_role || '')})</strong> ${idChip(h.to)}</div>`);
       }
     }
 
