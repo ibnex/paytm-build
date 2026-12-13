@@ -14,7 +14,7 @@ from typing import Any, Dict, List
 from urllib.parse import parse_qs, urlparse
 
 from engine import RenewalIndex, parse_ts
-from gemini_chief import GeminiChief
+from gemini_chief import GeminiChief, verify_supplier_draft_privacy
 
 REPO = Path(__file__).resolve().parent
 DATA_ROOT = REPO.parent / "WorkElate-Both-Participants" / "WorkElate-Both-Participants" / "Renewal" / "data"
@@ -26,6 +26,7 @@ class AppState:
         self.indexes: Dict[str, RenewalIndex] = {}
         self.questions: Dict[str, Dict[str, Dict[str, Any]]] = {}
         self.cases: Dict[str, List[Dict[str, Any]]] = {}
+        self.review_audit: List[Dict[str, Any]] = []
         self.chief = GeminiChief()
         self.load_size("1000")
 
@@ -184,6 +185,52 @@ class DemoHandler(BaseHTTPRequestHandler):
             self._send_json(json.loads(bp.read_text(encoding="utf-8")))
             return
 
+        if parsed.path == "/api/record":
+            size = (qs.get("size") or ["1000"])[0]
+            qid = (qs.get("q") or [""])[0]
+            rec_id = (qs.get("id") or [""])[0]
+            unauth = (qs.get("unauthorized") or ["0"])[0] == "1"
+            try:
+                idx = STATE.load_size(size)
+            except ValueError:
+                self._send_json({"error": "Invalid size"}, 400)
+                return
+            q = STATE.questions[size].get(qid)
+            if not q:
+                self._send_json({"error": f"Unknown question {qid}"}, 404)
+                return
+            if unauth:
+                q = dict(q, viewer="x_unauthorized_viewer")
+            ans = idx.answer_question(q, include_trace=False)
+            if ans["agreement"] is None:
+                self._send_json({"error": "Access denied: viewer has no active grant."}, 403)
+                return
+
+            org = q["org"]
+            task = idx.tasks_by_key.get((org, q["task"]))
+            if not task:
+                self._send_json({"error": "Task not found"}, 404)
+                return
+            room = task["room"]
+            q_at = parse_ts(q["at"]) or 0
+
+            for tbl, rows in idx.room_records.get((org, room), {}).items():
+                for rec in rows:
+                    if rec.get("id") == rec_id:
+                        if (parse_ts(rec.get("at")) or 0) <= q_at:
+                            self._send_json({"table": tbl, "record": rec})
+                            return
+                        self._send_json({"error": "Record not yet visible at question timestamp."}, 404)
+                        return
+
+            staff_rec = idx.staff_by_id.get((org, rec_id))
+            if staff_rec:
+                self._send_json({"table": "staff", "record": staff_rec})
+                return
+
+            self._send_json({"error": f"Record {rec_id} not found in room at {q['at']}"}, 404)
+            return
+
         self._send_json({"error": "Not found"}, 404)
 
     def do_POST(self) -> None:
@@ -253,6 +300,59 @@ class DemoHandler(BaseHTTPRequestHandler):
             res = idx.answer_question(q, include_trace=True)
             reply = STATE.chief.ask(qid, q["at"], prompt, res)
             self._send_json(reply)
+            return
+
+        if parsed.path == "/api/review-action":
+            size = body.get("size", "1000")
+            qid = body.get("q", "")
+            target = body.get("target", "supplier_draft")
+            decision = body.get("decision", "approved_sim")
+            text = body.get("text", "")
+            try:
+                idx = STATE.load_size(size)
+            except ValueError:
+                self._send_json({"error": "Invalid size"}, 400)
+                return
+            q = STATE.questions[size].get(qid)
+            if not q:
+                self._send_json({"error": f"Unknown question {qid}"}, 404)
+                return
+            res = idx.answer_question(q, include_trace=True)
+            tr = res.get("_trace") or {}
+            if not tr.get("authorized"):
+                self._send_json({"error": "Access denied: viewer has no active grant."}, 403)
+                return
+
+            if target == "supplier_draft" and decision == "approved_sim":
+                ok_priv = verify_supplier_draft_privacy(text, res)
+                low = text.lower()
+                for officer in (tr.get("vp_name"), tr.get("finance_name")):
+                    if officer and officer.lower() in low:
+                        ok_priv = False
+                if not ok_priv:
+                    self._send_json({
+                        "ok": False,
+                        "privacy_blocked": True,
+                        "message": "Privacy Guard Blocked: Supplier draft contains internal pricing, bps, policy limits, or approval references. Remove sensitive text before approving.",
+                    })
+                    return
+
+            entry = {
+                "at": time.strftime("%Y-%m-%dT%H:%M:%S+05:30"),
+                "q": qid,
+                "target": target,
+                "decision": decision,
+                "simulated": True,
+            }
+            STATE.review_audit.append(entry)
+            if len(STATE.review_audit) > 20:
+                STATE.review_audit = STATE.review_audit[-20:]
+            self._send_json({
+                "ok": True,
+                "privacy_blocked": False,
+                "message": f"Simulated {decision} recorded for {target} (never auto-sent).",
+                "audit": STATE.review_audit[-5:],
+            })
             return
 
         self._send_json({"error": "Not found"}, 404)
