@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>WorkElate × Paytm AI Build Sprint 2.0 — Judges Q&amp;A Prep</title>
+<style>
+  @page { size: A4; margin: 14mm 15mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    color: #111827;
+    font-size: 10.2pt;
+    line-height: 1.44;
+    background: #fff;
+  }
+  .hero {
+    background: #0e3a36;
+    color: #fff;
+    padding: 18px 20px;
+    border-radius: 10px;
+    margin-bottom: 14px;
+    border-bottom: 4px solid #10b981;
+  }
+  .hero .tag {
+    font-size: 8.5pt;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #a7f3d0;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .hero h1 { font-size: 17pt; font-weight: 800; margin-bottom: 4px; }
+  .hero p { font-size: 9.5pt; color: #d1fae5; }
+
+  h2 {
+    font-size: 12pt;
+    font-weight: 800;
+    color: #0e3a36;
+    border-bottom: 2px solid #d1fae5;
+    padding-bottom: 4px;
+    margin: 14px 0 8px 0;
+    page-break-after: avoid;
+  }
+  .pitch-box {
+    background: #f0fdf4;
+    border-left: 4px solid #10b981;
+    padding: 10px 13px;
+    border-radius: 0 8px 8px 0;
+    margin-bottom: 10px;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .card {
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 9px 11px;
+    background: #f9fafb;
+    page-break-inside: avoid;
+  }
+  .card h3 {
+    font-size: 9.8pt;
+    font-weight: 700;
+    color: #0e3a36;
+    margin-bottom: 4px;
+  }
+  .card p, .card li { font-size: 9.2pt; color: #374151; }
+  ul { padding-left: 16px; }
+  li { margin-bottom: 3px; }
+  code {
+    font-family: Consolas, Menlo, monospace;
+    font-size: 8.7pt;
+    background: #eef2f7;
+    padding: 1px 4px;
+    border-radius: 4px;
+    color: #0f172a;
+  }
+  .qa {
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 8px 11px;
+    margin-bottom: 7px;
+    page-break-inside: avoid;
+  }
+  .qa .q {
+    font-weight: 700;
+    color: #0e3a36;
+    font-size: 9.7pt;
+    margin-bottom: 3px;
+  }
+  .qa .a {
+    font-size: 9.2pt;
+    color: #1f2937;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9pt;
+    margin-top: 6px;
+    page-break-inside: avoid;
+  }
+  th, td {
+    border: 1px solid #d1d5db;
+    padding: 6px 8px;
+    text-align: left;
+  }
+  th { background: #0e3a36; color: #fff; font-weight: 700; }
+  tr:nth-child(even) td { background: #f9fafb; }
+  .trap-badge {
+    display: inline-block;
+    background: #fee2e2;
+    color: #991b1b;
+    font-weight: 700;
+    font-size: 8pt;
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+  .page-break { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="tag">WorkElate × Paytm AI Build &amp; Hired Sprint 2.0 · Problem 2 (Renewal · +20% Weightage)</div>
+  <h1>Judges Q&amp;A &amp; Live Demo Prep Sheet</h1>
+  <p>Project: <strong>WorkElate Chief — The 5 PM Decision Engine</strong> · 3-Layer AI Agent System (Deterministic Temporal Index + Surgical Gemini + WorkElate-Native Workspace UI)</p>
+</div>
+
+<h2>1. 30-Second Elevator Pitch (Memorize This)</h2>
+<div class="pitch-box">
+  <p><strong>“In WorkElate’s Renewal problem, a procurement lead has 48 minutes before 5 PM to verify 12 night-shift buses across 10 fragmented record streams—filled with lookalike names, unsigned drafts, revoked quotes, and mixed UTC/IST timestamps. Most AI wrappers fail on exact basis-points math, privacy boundaries, and API cost. We built a 3-layer AI agent system: (1) a deterministic, indexed temporal engine that scores 40/40 on both 1,000- and 10,000-person datasets at $0 LLM cost with sub-millisecond incremental updates, (2) a surgical cached Gemini layer with strict privacy redaction for executive briefs and live Q&amp;A, and (3) a WorkElate-native 3-pane workspace UI that proves every answer with record IDs and rejected traps.”</strong></p>
+</div>
+
+<h2>2. What Are We Building? (Clear Answer If Asked)</h2>
+<div class="grid-2">
+  <div class="card">
+    <h3>Layer 1: Core Agent Brain (<code>engine.py</code> + <code>entry.py</code>)</h3>
+    <p>Zero-dependency Python 3.9+ indexed temporal decision engine. Handles all 10 JSONL streams, time-travel snapshots, org/room isolation, and idempotent 1-reminder-per-task state. Reproducible CLI on any fresh folder.</p>
+  </div>
+  <div class="card">
+    <h3>Layer 2: Surgical Gemini Agent (<code>gemini_chief.py</code>)</h3>
+    <p>Uses <code>gemini-2.5-flash</code> only on-demand for plain-English summaries, draft polishing, and judge Q&amp;A. Grounded strictly in verified, viewer-authorised facts, disk-cached, privacy-validated, with instant offline fallback.</p>
+  </div>
+</div>
+<div class="card" style="margin-bottom: 10px;">
+  <h3>Layer 3: WorkElate-Native Web Workspace (<code>demo_server.py</code> + <code>ui/index.html</code>)</h3>
+  <p>Interactive 3-pane web app styled natively after WorkElate (Left App Rail, Live Room Evidence Canvas with Clock Scrubber + Duplicate Replay + Unauthorized Toggle, and Persistent Right-Side <strong>Chief AI Drawer</strong>).</p>
+</div>
+
+<h2>3. The Pune Opening Case Cheat Sheet (<code>x29e267e6f08b</code> · 4:12 PM IST)</h2>
+<table>
+  <thead>
+    <tr><th>Group</th><th>Ground-Truth Decision</th><th>Key Supporting Proof &amp; Tempting Trap Rejected</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>1. Agreement</strong></td>
+      <td>Contract <code>xe0bab9171b00</code>, Lot <code>PN-N12</code>, Desk <code>pune.nights@copperleaf.example</code>, Cut-off <code>17:00+05:30</code>. Original ₹48,00,000 → Current ₹52,80,000.</td>
+      <td>Active signed Rider B: <code>xf193cf1f065f</code> (₹40k/mo). <span class="trap-badge">Rejected</span> Draft Rider B <code>x2b8877701fcd</code> (₹75k/mo, status=draft) &amp; older Rider B <code>x751fa1968344</code> (₹60k/mo).</td>
+    </tr>
+    <tr>
+      <td><strong>2. Price</strong></td>
+      <td>Valid highest issued quote on lot <code>PN-N12</code> from authorised sender <code>kavya.rao@copperleaf.example</code>. Separate recurring (Annual, Increase, <code>bps</code>) from one-time Mobilisation (Year-1).</td>
+      <td>Excluded optional GPS, taxes, and refundable deposits. Blocked any quote past <code>access_ends</code> even if still attached to an old email.</td>
+    </tr>
+    <tr>
+      <td><strong>3. Approval</strong></td>
+      <td>Compare exact increase against room policy <code>max_bps</code> &amp; <code>year_one_limit</code>. Requires Finance=<code>cleared</code> AND VP=<code>exception</code> (if over limit).</td>
+      <td><span class="trap-badge">Rejected</span> Lookalike VP Vikram Shah <code>xcc1235e0f83d</code> (“Approved” &amp; “Pause” on wrong/unauthorised ID); only policy VP <code>x39d0d89b2229</code> counts, and chat never approves price.</td>
+    </tr>
+    <tr>
+      <td><strong>4. Follow-up</strong></td>
+      <td>At 4:12 PM, buses are <strong>NOT booked</strong> (<code>overdue</code>, due was 15:30, owner Arjun Mehta, <code>receipt=null</code>).</td>
+      <td><span class="trap-badge">Rejected</span> Internal Kavya Rao’s “Done” (<code>x325ac0a4d6ce</code> on comparison task <code>x6db5beea3554</code>) &amp; replies to personal email without <code>HOLD PN-N12 / </code>.</td>
+    </tr>
+    <tr>
+      <td><strong>5. Next &amp; Reminder</strong></td>
+      <td>Action: <code>request_hold</code> (capacity-only draft). Reminder: <code>15:15+05:30</code> (promise minus 15m), surfaced immediately, max 1 live per org &amp; task.</td>
+      <td>Supplier draft strips all internal prices, limits, approvals, and notes. Replaying identical events produces 0 duplicate reminders.</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="page-break"></div>
+
+<h2>4. Top 15 Tough Senior-Engineer Judge Questions &amp; Crisp Answers</h2>
+
+<div class="qa">
+  <div class="q">Q1. Why didn’t you send all 1,201 questions to Gemini? Isn’t this an AI hackathon?</div>
+  <div class="a"><strong>A:</strong> Using an LLM for deterministic temporal filtering, access control, and basis-point rounding introduces hallucination, privacy leakage risk, slow latency, and high shared-key cost. We solve the structured decision graph deterministically (40/40 exact score, &lt;1s, $0.00) and apply Gemini <em>surgically</em> in the Chief Drawer—only on verified, viewer-authorised facts—for plain-English briefs, draft refinement, and live Q&amp;A, with disk caching and offline fallback.</div>
+</div>
+
+<div class="qa">
+  <div class="q">Q2. How do you handle mixed timezones (UTC +00:00 vs IST +05:30) and boundary conditions?</div>
+  <div class="a"><strong>A:</strong> Every ISO timestamp is parsed once on load via <code>datetime.fromisoformat</code> into an integer UTC epoch second. Start times (<code>at</code>, <code>effective</code>) are inclusive (<code>&lt;= q_at</code>); end times (<code>access_ends</code>), revocations, and booking cut-offs are strictly exclusive (<code>&lt; cutoff</code>). All formatted outputs convert explicitly to <code>+05:30</code> (IST) to the minute.</div>
+</div>
+
+<div class="qa">
+  <div class="q">Q3. What happens when a single new record arrives? Do you rescan the whole dataset?</div>
+  <div class="a"><strong>A:</strong> No. Our <code>RenewalIndex</code> partitions every table by <code>(org, room)</code>, <code>(org, room, task)</code>, and <code>(org, room, parent)</code>. Calling <code>apply_event(table, record)</code> inserts the single record into its specific O(1) bucket (checking dedup first) and re-evaluates only that one affected task in microseconds, instead of rescanning 3,000+ documents and emails.</div>
+</div>
+
+<div class="qa">
+  <div class="q">Q4. How do you guarantee duplicate events never trigger duplicate reminders or actions?</div>
+  <div class="a"><strong>A:</strong> Two layers of idempotency: (1) Ingestion deduplication keyed by <code>(table, record_id)</code> rejects exact replays immediately; (2) Our reminder state machine evaluates the latest open reminder row for <code>(org, task)</code> and emits <code>keep</code> when owner and ring time match, <code>replace</code> when ownership/time changes, or <code>cancel</code> upon receipt/expiry—guaranteeing at most one live reminder per org and task.</div>
+</div>
+
+<div class="qa">
+  <div class="q">Q5. How do you guarantee zero privacy leaks across orgs, revoked viewers, or supplier drafts?</div>
+  <div class="a"><strong>A:</strong> Three defenses: (1) Fail-closed access gate checks the latest <code>access</code> record for <code>(org, room, viewer)</code> at <code>q_at</code> before touching any task data—returning <code>null</code> for all 5 groups if absent or revoked; (2) Every index key is scoped by <code>(org, room)</code> so cross-org leakage is structurally impossible; (3) Supplier drafts use a strict allowlist (lot, capacity count, deadline) plus a regex redaction guard that blocks internal prices, <code>max_bps</code>, <code>year_one_limit</code>, or VP/Finance notes.</div>
+</div>
+
+<div class="qa">
+  <div class="q">Q6. How do you avoid rounding bugs in basis points (<code>bps</code>) and policy limit checks?</div>
+  <div class="a"><strong>A:</strong> For <code>over_limit</code>, we use exact cross-multiplication—<code>10000 * increase &gt; max_bps * current</code>—avoiding float errors completely. For integer <code>bps</code>, we use Python’s <code>Decimal</code> with <code>ROUND_HALF_UP</code> (exact halves away from zero).</div>
+</div>
+
+<div class="qa">
+  <div class="q">Q7. Why did you compare against a baseline, and what drove your speedup?</div>
+  <div class="a"><strong>A:</strong> Our Naive Baseline scans full table lists per question (O(Q × N)). Our Indexed Engine pre-parses document pipe-lines and timestamps once on load and uses composite hash/sorted indexes (O(N log N) load + O(1) room lookup per query), cutting both total runtime and single-update latency by orders of magnitude while keeping peak memory tight.</div>
+</div>
+
+<div class="qa">
+  <div class="q">Q8. How did you trap-proof lookalike names like two Kavya Raos and two Vikram Shahs?</div>
+  <div class="a"><strong>A:</strong> Never match by display name or email subject. Authoritative routing uses exact IDs and typed fields: supplier quotes must match the agreement’s exact email address (<code>kavya.rao@copperleaf.example</code>), VP approvals and chat pauses must match the active room policy’s <code>vp</code> staff ID, and chat messages must link directly to the task ID.</div>
+</div>
+
+<div class="qa">
+  <div class="q">Q9. What if a quote appears in an old email after <code>access_ends</code>?</div>
+  <div class="a"><strong>A:</strong> We check <code>q_at &lt; access_ends_ts</code> directly on the quotation record itself. Even if the email remains in the inbox, an expired quote is disqualified before revision selection, and a fresh qualifying quote (or earlier valid revision) is selected.</div>
+</div>
+
+<div class="qa">
+  <div class="q">Q10. What if an accepted handoff happens AFTER someone already sent a HOLD email?</div>
+  <div class="a"><strong>A:</strong> We separate sender validity at email delivery time from current ownership at question time. A HOLD email is valid if delivered from the task owner <em>at that mail’s timestamp</em> or the procurement lead; meanwhile, <code>followup.owner</code> and <code>followup.handoff</code> always report the latest accepted handoff as of <code>q_at</code>.</div>
+</div>
+
+<div class="qa">
+  <div class="q">Q11. How would you scale this to 10 million employees and real-time WorkElate traffic?</div>
+  <div class="a"><strong>A:</strong> Partition the state engine by <code>org_id</code> and <code>room_id</code> (each room is completely independent, making horizontal sharding trivial). Use Kafka/Redpanda partitioned by <code>room_id</code> for event ingestion with idempotent event IDs, store snapshots in Postgres/Redis, and serve read queries in &lt;5 ms.</div>
+</div>
+
+<div class="qa">
+  <div class="q">Q12. What if an unseen judge dataset uses slightly different wording in a document?</div>
+  <div class="a"><strong>A:</strong> Typed JSON fields (<code>lot</code>, <code>parent</code>, <code>series</code>, <code>revision</code>, <code>status</code>, <code>effective</code>) are always authoritative over copied titles/letters. Pipe-delimited cost lines are parsed case-insensitively with whitespace normalization, and our architecture supports an optional low-confidence Gemini parser fallback only for malformed text.</div>
+</div>
+
+<div class="qa">
+  <div class="q">Q13. What happens if the shared Gemini key hits a 429 rate limit during the live demo?</div>
+  <div class="a"><strong>A:</strong> Chief checks its local cache first (0 calls for repeated queries). If Gemini times out or returns 429, it degrades gracefully to a deterministic natural-language brief &amp; sanitized draft generator (`offline_fallback`), so the demo never crashes on stage.</div>
+</div>
+
+<div class="qa">
+  <div class="q">Q14. Which records do you have to re-read after a single record changes?</div>
+  <div class="a"><strong>A:</strong> Only the single new record is ingested into its `(org, room)` index bucket; zero unrelated orgs or rooms are touched. Re-evaluating the affected question reads only that task’s pre-indexed room slice (typically 10–30 tiny records instead of 3,000+ documents and emails).</div>
+</div>
+
+<div class="qa">
+  <div class="q">Q15. What still fails or requires human judgement?</div>
+  <div class="a"><strong>A:</strong> Chief explicitly stops at human-in-the-loop boundaries: negotiating commercial terms, deciding whether to grant a VP price exception, lifting a “Pause supplier contact” directive, and reviewing/clicking Send on the capacity-only HOLD draft. Chief never auto-sends, auto-signs, or commits spend.</div>
+</div>
+
+<h2>5. 3-Minute Live Demo Runbook</h2>
+<table>
+  <thead>
+    <tr><th style="width:18%">Time</th><th>What You Click / Run</th><th>What You Say to Judges</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>0:00 – 0:30</strong></td><td>Show Terminal: <code>check.py</code> 20/20 Pilot &amp; 20/20 Rollout + Benchmark chart.</td><td>“40/40 exact pass across 1,322 questions at $0 LLM cost, with sub-ms incremental updates.”</td></tr>
+    <tr><td><strong>0:30 – 1:30</strong></td><td>Open WorkElate Chief UI on Pune <code>4:12 PM</code>. Point to Rejected Traps + Drafts.</td><td>“At 4:12 PM, Chief isolates the signed Rider B, exposes the real bps increase, rejects Kavya’s misleading ‘Done’ &amp; the wrong Vikram, and stages a privacy-safe HOLD draft.”</td></tr>
+    <tr><td><strong>1:30 – 2:20</strong></td><td>Scrub clock <code>4:24 → 4:36 → 4:43 → 4:48 → 5:01 PM</code> + click <strong>Replay Duplicate</strong> + toggle <strong>Unauthorized Viewer</strong>.</td><td>“Watch handoff, VP pause, exception sign-off, delivery receipt, and reminder cancellation update live—and replaying duplicates creates zero extra reminders.”</td></tr>
+    <tr><td><strong>2:20 – 3:00</strong></td><td>Click <strong>Ask Chief (Gemini)</strong> for live Q&amp;A + show Cost Telemetry.</td><td>“Gemini runs strictly on verified, authorised facts—cached and fallback-safe—keeping API cost near zero.”</td></tr>
+  </tbody>
+</table>
+
+</body>
+</html>

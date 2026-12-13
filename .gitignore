@@ -1,0 +1,15 @@
+# Secrets & local caches
+.env
+.env.local
+.gemini_cache.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# Logs & temp
+*.log
+.DS_Store
+Thumbs.db
