@@ -1,0 +1,42 @@
+{
+  "machine": {
+    "python": "3.14.1",
+    "os": "Windows 11",
+    "cpu": "Intel64 Family 6 Model 141 Stepping 1, GenuineIntel",
+    "memory_metric": "Python tracemalloc peak MiB (full run: load + answer + write JSONL)"
+  },
+  "runs": [
+    {
+      "total_sec": 0.7704,
+      "peak_mib": 2.88,
+      "single_update_ms": 0.853,
+      "score": "20.00/20",
+      "size": "1000",
+      "approach": "Baseline"
+    },
+    {
+      "total_sec": 0.1286,
+      "peak_mib": 3.4,
+      "single_update_ms": 0.0282,
+      "score": "20.00/20",
+      "size": "1000",
+      "approach": "Entry"
+    },
+    {
+      "total_sec": 78.4114,
+      "peak_mib": 27.12,
+      "single_update_ms": 6.689,
+      "score": "20.00/20",
+      "size": "10000",
+      "approach": "Baseline"
+    },
+    {
+      "total_sec": 0.9087,
+      "peak_mib": 32.77,
+      "single_update_ms": 0.0271,
+      "score": "20.00/20",
+      "size": "10000",
+      "approach": "Entry"
+    }
+  ]
+}
