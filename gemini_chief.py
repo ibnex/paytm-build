@@ -98,12 +98,19 @@ class GeminiChief:
                 "telemetry": self.telemetry(),
             }
 
-        # Build compact, verified, privacy-scoped fact sheet (~200 tokens)
+        # Build compact, verified, privacy-scoped fact sheet (~250 tokens) with human-readable titles
+        labels = trace.get("labels") or {}
         facts = {
             "question_id": q_id,
             "clock": clock,
             "viewer": trace.get("viewer_name"),
             "task_title": trace.get("task_title"),
+            "contract_title": labels.get("contract_title"),
+            "riders": labels.get("riders"),
+            "quote_title": labels.get("quote_title"),
+            "vp_decision": labels.get("vp_decision"),
+            "finance_decision": labels.get("finance_decision"),
+            "policy_max_bps": labels.get("policy_max_bps"),
             "agreement": engine_result.get("agreement"),
             "price": engine_result.get("price"),
             "approval": engine_result.get("approval"),
@@ -126,8 +133,9 @@ class GeminiChief:
             return cached
 
         system_instruction = (
-            "You are Chief, WorkElate's AI operator. Answer concisely in 3-5 crisp bullet points using ONLY the verified JSON facts provided. "
-            "Cite exact record IDs (e.g., contract, quote, signoffs, receipt). Never invent numbers. "
+            "You are Chief, WorkElate's AI operator. Answer concisely in 2-5 crisp bullet points using ONLY the verified JSON facts provided. "
+            "Always refer to people, contracts, riders, quotes, and tasks by their human names and titles — NEVER print raw internal hex IDs "
+            "(such as xe0bab9171b00 or x3a55a8c76652) unless the user explicitly asks for record IDs. Never invent numbers. "
             "If asked to draft a supplier message, NEVER include internal prices, bps, limits, approvals, or internal VP/Finance notes."
         )
         user_content = f"VERIFIED FACTS:\n{json.dumps(facts, ensure_ascii=False)}\n\nUSER REQUEST:\n{prompt}"
@@ -181,14 +189,15 @@ class GeminiChief:
         app = facts["approval"]
         fup = facts["followup"]
         nxt = facts["next"]
+        labels = trace.get("labels") or {}
         traps = facts.get("traps_rejected") or []
-        trap_line = f"Rejected {len(traps)} misleading record(s) (e.g. {traps[0]['id']}: {traps[0]['category']})." if traps else "No conflicting traps."
-        booked = "YES (receipt " + str(fup["receipt"]) + ")" if fup["receipt"] else f"NO (state: {fup['state']}, cut-off {agr['cutoff']})"
+        trap_line = f"Filtered {len(traps)} misleading record(s) (e.g., {traps[0]['category']})." if traps else "No conflicting traps."
+        booked = "YES (valid HOLD delivered before cut-off)" if fup["receipt"] else f"NO (status: {fup['state']}, cut-off {agr['cutoff']})"
         return (
-            f"• Reservation Status: {booked}. Current owner: {trace.get('owner_name')} ({fup['owner']}).\n"
-            f"• Real Price Impact: Contract {agr['source']} (Lot {agr['lot']}) current INR {agr['current']:,} -> "
-            f"Quote {prc['quote']} annual INR {prc['annual']:,} (+INR {prc['increase']:,} / {prc['bps']} bps; Year-1 INR {prc['year_one']:,}).\n"
-            f"• Approvals & Pause: Over limit={app['over_limit']}, Cleared={app['cleared']}, VP Paused={app['paused']} (Policy {app['policy']}).\n"
-            f"• Next Action: {nxt['action'].upper()} | Reminder op={nxt['reminder']} (ring {nxt['ring']}).\n"
+            f"• Reservation Status: {booked}. Current owner: {trace.get('owner_name')}.\n"
+            f"• Real Price Impact: {labels.get('contract_title', 'Signed Contract')} (Lot {agr['lot']}) current ₹{agr['current']:,} -> "
+            f"{labels.get('quote_title', 'Supplier Quote')} annual ₹{prc['annual']:,} (+₹{prc['increase']:,} / {prc['bps']} bps; Year-1 ₹{prc['year_one']:,}).\n"
+            f"• Approvals & Pause: Over limit={app['over_limit']}, Cleared={app['cleared']}, VP Paused={app['paused']}.\n"
+            f"• Next Action: {nxt['action'].upper()} | Reminder: {nxt['reminder']} (ring {nxt['ring'] or 'none'}).\n"
             f"• Evidence Guard: {trap_line}"
         )

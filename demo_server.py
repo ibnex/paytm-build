@@ -246,11 +246,25 @@ class DemoHandler(BaseHTTPRequestHandler):
         if parsed.path == "/api/replay":
             size = body.get("size", "1000")
             qid = body.get("q", "")
-            idx = STATE.load_size(size)
+            unauth = bool(body.get("unauthorized", False))
+            try:
+                idx = STATE.load_size(size)
+            except ValueError:
+                self._send_json({"error": "Invalid size"}, 400)
+                return
             q = STATE.questions[size].get(qid)
             if not q:
                 self._send_json({"error": f"Unknown question {qid}"}, 404)
                 return
+            if unauth:
+                q_chk = dict(q, viewer="x_unauthorized_viewer")
+            else:
+                q_chk = q
+            chk = idx.answer_question(q_chk, include_trace=False)
+            if chk["agreement"] is None:
+                self._send_json({"error": "Blocked: unauthorized viewer cannot replay or inspect room events."}, 403)
+                return
+
             task = idx.tasks_by_key.get((q["org"], q["task"]))
             if not task:
                 self._send_json({"error": "Task not found"}, 404)
@@ -279,8 +293,8 @@ class DemoHandler(BaseHTTPRequestHandler):
                 "update_latency_us": us,
                 "next": ans["next"],
                 "message": (
-                    f"Idempotency verified: duplicate {sample_tbl} event {sample_evt['id']} ignored in {us} µs. "
-                    f"Reminder state remains '{ans['next']['reminder']}' (1 visible reminder per org & task)."
+                    f"Idempotency verified: duplicate {sample_tbl} event ignored in {us} µs. "
+                    f"Reminder state remains '{ans['next']['reminder']}' (max 1 active reminder per org & task)."
                 ),
             })
             return

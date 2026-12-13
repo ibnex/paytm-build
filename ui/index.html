@@ -109,12 +109,12 @@
     /* 3-PANE WORKELATE WORKSPACE */
     .workspace {
       display: grid;
-      grid-template-columns: 190px minmax(0, 1fr) 440px;
+      grid-template-columns: 185px minmax(0, 1fr) 480px;
       flex: 1;
       min-height: calc(100vh - 56px);
     }
-    @media (max-width: 1180px) {
-      .workspace { grid-template-columns: 70px minmax(0, 1fr) 390px; }
+    @media (max-width: 1240px) {
+      .workspace { grid-template-columns: 70px minmax(0, 1fr) 430px; }
       .nav-label { display: none; }
     }
     @media (max-width: 900px) {
@@ -275,10 +275,18 @@
       padding: 10px 14px;
       border-radius: 10px;
       margin-bottom: 14px;
-      font-size: 12.5px;
+      font-size: 13px;
       font-weight: 600;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
     }
-    .toast.show { display: block; }
+    .toast.show { display: flex; }
+    .toast.err {
+      background: var(--we-red-bg);
+      color: var(--we-red-tx);
+      border-color: #FCA5A5;
+    }
 
     /* EVIDENCE STREAM CARDS */
     .section-hdr {
@@ -361,23 +369,24 @@
     }
     .draft-area {
       width: 100%;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11.5px;
+      font-family: inherit;
+      font-size: 13px;
       background: #fff;
       border: 1px solid var(--we-border);
-      padding: 8px;
-      border-radius: 8px;
-      margin-top: 5px;
+      padding: 11px 12px;
+      border-radius: 10px;
+      margin-top: 6px;
       color: #1F2937;
       resize: vertical;
-      line-height: 1.45;
+      line-height: 1.55;
+      min-height: 108px;
     }
     .draft-actions {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 6px;
-      margin-top: 6px;
+      gap: 8px;
+      margin-top: 8px;
       flex-wrap: wrap;
     }
     .preset-row {
@@ -388,9 +397,9 @@
     }
     .preset-btn {
       font-family: inherit;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 600;
-      padding: 4px 8px;
+      padding: 5px 10px;
       border-radius: 999px;
       border: 1px solid #99F6E4;
       background: #fff;
@@ -478,38 +487,39 @@
 
     .d-card {
       border: 1px solid var(--we-border);
-      border-radius: 10px;
-      padding: 11px 13px;
+      border-radius: 12px;
+      padding: 14px 16px;
       background: #FAFAFA;
     }
     .d-card-hdr {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 6px;
-      font-size: 12px;
+      margin-bottom: 8px;
+      font-size: 12.5px;
       font-weight: 700;
       color: var(--we-forest);
     }
     .kv {
       display: flex;
       justify-content: space-between;
-      font-size: 12px;
-      padding: 3px 0;
+      font-size: 13px;
+      padding: 4.5px 0;
       border-bottom: 1px dashed #E5E7EB;
-      gap: 8px;
+      gap: 10px;
     }
     .kv:last-child { border-bottom: none; }
-    .kv .k { color: var(--we-muted); }
-    .kv .v { font-weight: 600; text-align: right; word-break: break-all; }
+    .kv .k { color: var(--we-muted); flex-shrink: 0; }
+    .kv .v { font-weight: 600; text-align: right; overflow-wrap: anywhere; word-break: normal; }
 
     .trap-card {
       border-left: 3px solid #EF4444;
       background: #FFF5F5;
-      padding: 8px 10px;
+      padding: 10px 12px;
       border-radius: 0 8px 8px 0;
-      font-size: 12px;
-      margin-bottom: 7px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      margin-bottom: 8px;
     }
     .trap-card strong { color: #991B1B; }
 
@@ -529,29 +539,46 @@
     .ask-box {
       border: 1px solid #99F6E4;
       background: #F0FDFA;
-      border-radius: 10px;
-      padding: 12px;
+      border-radius: 12px;
+      padding: 14px 16px;
     }
-    .ask-row { display: flex; gap: 6px; margin-top: 8px; }
+    .ask-row { display: flex; gap: 8px; margin-top: 10px; }
     .ask-row input {
       flex: 1;
       font-family: inherit;
-      font-size: 12.5px;
-      padding: 7px 10px;
+      font-size: 13px;
+      padding: 9px 12px;
       border-radius: 8px;
       border: 1px solid var(--we-border);
+      background: #fff;
     }
     .ask-reply {
-      margin-top: 8px;
-      font-size: 12px;
+      margin-top: 10px;
+      font-size: 13px;
+      line-height: 1.55;
       white-space: pre-wrap;
       background: #fff;
       border: 1px solid var(--we-border);
-      border-radius: 8px;
-      padding: 9px;
+      border-radius: 10px;
+      padding: 12px;
       display: none;
     }
     .ask-reply.show { display: block; }
+    .ask-q-echo {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--we-forest);
+      background: #ECFDF5;
+      padding: 6px 9px;
+      border-radius: 7px;
+      margin-bottom: 8px;
+    }
+    .ask-mode-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
 
     .lockout-box {
       background: var(--we-red-bg);
@@ -622,7 +649,7 @@
         </div>
       </div>
 
-      <div id="toast" class="toast"></div>
+      <div id="toast" class="toast"><span id="toastText"></span><button class="btn" style="padding:2px 7px;font-size:11px" onclick="hideToast()">✕</button></div>
 
       <div id="lockoutView" style="display:none"></div>
 
@@ -653,17 +680,17 @@
 
       <div class="ask-box">
         <div style="display:flex;justify-content:space-between;align-items:center">
-          <strong style="font-size:12.5px;color:var(--we-forest)">Ask Chief (Surgical Gemini)</strong>
-          <button class="btn primary" style="padding:4px 9px;font-size:11.5px" onclick="askChief('Give Leena a crisp executive summary of the 5 decisions and what to do before 5 PM.')">1-Click Brief</button>
+          <strong style="font-size:13.5px;color:var(--we-forest)">Ask Chief (Surgical Gemini)</strong>
+          <button class="btn primary" style="padding:5px 10px;font-size:12px" onclick="askChief('Give Leena a crisp executive summary of the 5 decisions and what to do before 5 PM.')">1-Click Brief</button>
         </div>
         <div class="preset-row">
-          <button class="preset-btn" onclick="askChief('Did we actually reserve the buses? Cite the exact delivery or missing record.')">Did we reserve the buses?</button>
+          <button class="preset-btn" onclick="askChief('Did we actually reserve the buses? Explain clearly.')">Did we reserve the buses?</button>
           <button class="preset-btn" onclick="askChief('The supplier says the price went up 8%. What is the REAL recurring and year-one increase?')">Supplier says 8% — real increase?</button>
           <button class="preset-btn" onclick="askChief('Who owns this right now and who needs to do what before 5 PM?')">Who needs to do what before 5?</button>
         </div>
         <div class="ask-row">
           <input id="askInput" type="text" placeholder="Ask about traps, price math, or next steps..." onkeydown="if(event.key==='Enter') askChief()" />
-          <button class="btn primary" onclick="askChief()">Ask</button>
+          <button id="askBtn" class="btn primary" onclick="askChief()">Ask</button>
         </div>
         <div id="askReply" class="ask-reply"></div>
       </div>
@@ -733,23 +760,56 @@
       return m ? m[1] : iso;
     }
 
+    function showToast(msg, isErr = false) {
+      const t = document.getElementById('toast');
+      const txt = document.getElementById('toastText');
+      if (!t || !txt) return;
+      txt.textContent = msg;
+      t.classList.toggle('err', isErr);
+      t.classList.add('show');
+    }
+
+    function hideToast() {
+      const t = document.getElementById('toast');
+      if (t) t.classList.remove('show', 'err');
+    }
+
+    function clearAskReply() {
+      const box = document.getElementById('askReply');
+      if (box) {
+        box.classList.remove('show');
+        box.innerHTML = '';
+      }
+    }
+
+    window.addEventListener('scroll', hideIdTip, true);
+
     async function loadCases() {
-      const size = document.getElementById('sizeSelect').value;
-      const res = await fetch(`/api/cases?size=${size}`);
-      const data = await res.json();
-      cases = data.cases || [];
-      const sel = document.getElementById('caseSelect');
-      sel.innerHTML = '';
-      cases.forEach((c, idx) => {
-        const opt = document.createElement('option');
-        opt.value = idx;
-        opt.textContent = (c.is_featured ? '★ ' : '') + c.title;
-        sel.appendChild(opt);
-      });
-      selectCase();
+      hideToast();
+      clearAskReply();
+      try {
+        const size = document.getElementById('sizeSelect').value;
+        const res = await fetch(`/api/cases?size=${size}`);
+        if (!res.ok) throw new Error('Failed to load cases');
+        const data = await res.json();
+        cases = data.cases || [];
+        const sel = document.getElementById('caseSelect');
+        sel.innerHTML = '';
+        cases.forEach((c, idx) => {
+          const opt = document.createElement('option');
+          opt.value = idx;
+          opt.textContent = (c.is_featured ? '★ ' : '') + c.title;
+          sel.appendChild(opt);
+        });
+        selectCase();
+      } catch (err) {
+        showToast('Could not load cases: ' + err.message, true);
+      }
     }
 
     function selectCase() {
+      hideToast();
+      clearAskReply();
       const idx = Number(document.getElementById('caseSelect').value || 0);
       currentCase = cases[idx];
       unauthorized = false;
@@ -776,14 +836,21 @@
 
     async function loadDecision(qid) {
       currentQid = qid;
+      hideToast();
+      hideIdTip();
       renderClockBar();
-      const size = document.getElementById('sizeSelect').value;
-      const res = await fetch(`/api/decision?size=${size}&q=${qid}&unauthorized=${unauthorized ? 1 : 0}`);
-      const data = await res.json();
-      lastPayload = data;
-      document.getElementById('latencyPill').textContent = `Query: ${data.latency_us} µs`;
-      updateTelemetry(data.telemetry);
-      renderAll();
+      try {
+        const size = document.getElementById('sizeSelect').value;
+        const res = await fetch(`/api/decision?size=${size}&q=${qid}&unauthorized=${unauthorized ? 1 : 0}`);
+        if (!res.ok) throw new Error('Decision request failed');
+        const data = await res.json();
+        lastPayload = data;
+        document.getElementById('latencyPill').textContent = `Query: ${data.latency_us} µs`;
+        updateTelemetry(data.telemetry);
+        renderAll();
+      } catch (err) {
+        showToast('Error loading decision: ' + err.message, true);
+      }
     }
 
     function updateTelemetry(t) {
@@ -800,21 +867,28 @@
     function toggleUnauthorized() {
       unauthorized = !unauthorized;
       updateUnauthBtn();
+      clearAskReply();
       if (currentQid) loadDecision(currentQid);
     }
 
     async function replayDuplicate() {
       if (!currentQid) return;
-      const size = document.getElementById('sizeSelect').value;
-      const res = await fetch('/api/replay', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({size, q: currentQid})
-      });
-      const data = await res.json();
-      const t = document.getElementById('toast');
-      t.textContent = `✅ ${data.message}`;
-      t.classList.add('show');
+      try {
+        const size = document.getElementById('sizeSelect').value;
+        const res = await fetch('/api/replay', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({size, q: currentQid, unauthorized})
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast('🔒 ' + (data.error || 'Replay blocked'), true);
+          return;
+        }
+        showToast('✅ ' + data.message, false);
+      } catch (err) {
+        showToast('Replay failed: ' + err.message, true);
+      }
     }
 
     function setTab(tab, btn) {
@@ -826,6 +900,7 @@
 
     function renderAll() {
       if (!lastPayload) return;
+      hideIdTip();
       const r = lastPayload.result;
       const tr = r._trace || {};
       const q = lastPayload.question;
@@ -909,19 +984,20 @@
 
         <div class="d-card">
           <div class="d-card-hdr"><span>✉️ PREPARED NEXT STEP (HUMAN REVIEW)</span><span class="badge green" id="privGuardBadge">Privacy Guard: Clean</span></div>
-          <div style="font-size:11px;font-weight:700;color:var(--we-muted)">Internal Reminder (Private — Owner Only)</div>
-          <textarea id="internalDraftEdit" class="draft-area" rows="3">${escHtml(tr.drafts.internal_reminder)}</textarea>
+          <div style="font-size:12px;font-weight:700;color:var(--we-muted)">Internal Reminder (Private — Owner Only)</div>
+          <textarea id="internalDraftEdit" class="draft-area" rows="5">${escHtml(tr.drafts.internal_reminder)}</textarea>
           <div class="draft-actions">
-            <span style="font-size:11px;color:var(--we-muted)">Simulated only · never creates real reminder</span>
-            <button class="btn" style="padding:4px 9px;font-size:11px" onclick="submitReview('internal_reminder', 'approved_sim')">✓ Stage Reminder</button>
+            <span style="font-size:11.5px;color:var(--we-muted)">Simulated only · never creates real reminder</span>
+            <button class="btn" style="padding:5px 10px;font-size:12px" onclick="submitReview('internal_reminder', 'approved_sim')">✓ Stage Reminder</button>
           </div>
-          <div style="font-size:11px;font-weight:700;color:var(--we-forest);margin-top:10px">Supplier Draft (Editable — Live Leak Check Active)</div>
+          <div style="font-size:12px;font-weight:700;color:var(--we-forest);margin-top:12px">Supplier Draft (Editable — Live Leak Check Active)</div>
+          ${n.action === 'closed' ? `<div style="background:#ECFDF5;color:#065F46;border:1px solid #A7F3D0;border-radius:8px;padding:8px 10px;font-size:12.5px;font-weight:600;margin-top:6px">✅ Buses secured prior to cut-off — no external draft needed.</div>` : ''}
           <textarea id="supplierDraftEdit" class="draft-area" rows="4" style="border-color:#99F6E4;background:#F0FDFA" oninput="checkDraftPrivacy()">${escHtml(tr.drafts.supplier_draft)}</textarea>
           <div class="draft-actions">
-            <button class="btn primary" style="padding:5px 10px;font-size:11.5px" onclick="submitReview('supplier_draft', 'approved_sim')">✓ Approve (Simulated)</button>
-            <button class="btn" style="padding:5px 10px;font-size:11.5px" onclick="submitReview('supplier_draft', 'dismissed')">✕ Dismiss</button>
+            <button class="btn primary" style="padding:6px 12px;font-size:12px" onclick="submitReview('supplier_draft', 'approved_sim')">${n.action === 'closed' ? '✓ Log Closure (Simulated)' : '✓ Approve (Simulated)'}</button>
+            <button class="btn" style="padding:6px 12px;font-size:12px" onclick="submitReview('supplier_draft', 'dismissed')">✕ Dismiss</button>
           </div>
-          <div id="reviewStatus" style="margin-top:7px;font-size:11.5px;font-weight:600;display:none"></div>
+          <div id="reviewStatus" style="margin-top:8px;font-size:12.5px;font-weight:600;display:none"></div>
         </div>
       `;
       checkDraftPrivacy();
@@ -1010,37 +1086,56 @@
 
     async function submitReview(target, decision) {
       if (!currentQid) return;
-      const size = document.getElementById('sizeSelect').value;
-      const el = document.getElementById(target === 'supplier_draft' ? 'supplierDraftEdit' : 'internalDraftEdit');
-      const res = await fetch('/api/review-action', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({size, q: currentQid, target, decision, text: el ? el.value : ''})
-      });
-      const data = await res.json();
       const st = document.getElementById('reviewStatus');
-      st.style.display = 'block';
-      st.style.color = data.privacy_blocked ? '#991B1B' : '#065F46';
-      st.textContent = (data.privacy_blocked ? '🛡️ ' : '✅ ') + data.message;
+      try {
+        const size = document.getElementById('sizeSelect').value;
+        const el = document.getElementById(target === 'supplier_draft' ? 'supplierDraftEdit' : 'internalDraftEdit');
+        const res = await fetch('/api/review-action', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({size, q: currentQid, target, decision, text: el ? el.value : ''})
+        });
+        const data = await res.json();
+        st.style.display = 'block';
+        if (!res.ok) {
+          st.style.color = '#991B1B';
+          st.textContent = '🔒 ' + (data.error || 'Review blocked');
+          return;
+        }
+        st.style.color = data.privacy_blocked ? '#991B1B' : '#065F46';
+        st.textContent = (data.privacy_blocked ? '🛡️ ' : '✅ ') + data.message;
+      } catch (err) {
+        if (st) {
+          st.style.display = 'block';
+          st.style.color = '#991B1B';
+          st.textContent = 'Error saving review: ' + err.message;
+        }
+      }
     }
 
     async function inspectRecord(id) {
       if (!currentQid) return;
-      const size = document.getElementById('sizeSelect').value;
-      const res = await fetch(`/api/record?size=${size}&q=${currentQid}&id=${encodeURIComponent(id)}&unauthorized=${unauthorized ? 1 : 0}`);
-      const data = await res.json();
-      document.getElementById('modalTable').textContent = (data.table || 'ERROR').toUpperCase();
-      document.getElementById('modalTitle').textContent = `Source Record · ${id}`;
+      hideIdTip();
       const body = document.getElementById('modalBody');
-      if (!res.ok) {
-        body.innerHTML = `<div class="trap-card"><strong>Blocked / Unavailable:</strong> ${escHtml(data.error)}</div>`;
-      } else {
-        const rec = data.record || {};
-        const textBlock = rec.text || rec.body || '';
-        body.innerHTML = (textBlock ? `<div style="font-size:12px;font-weight:700;color:var(--we-forest);margin-bottom:5px">Full Text / Body</div><div class="modal-pre" style="margin-bottom:12px">${escHtml(textBlock)}</div>` : '')
-          + `<div style="font-size:12px;font-weight:700;color:var(--we-muted);margin-bottom:5px">Raw JSON Record</div><div class="modal-pre">${escHtml(JSON.stringify(rec, null, 2))}</div>`;
+      try {
+        const size = document.getElementById('sizeSelect').value;
+        const res = await fetch(`/api/record?size=${size}&q=${currentQid}&id=${encodeURIComponent(id)}&unauthorized=${unauthorized ? 1 : 0}`);
+        const data = await res.json();
+        document.getElementById('modalTable').textContent = (data.table || 'ERROR').toUpperCase();
+        document.getElementById('modalTitle').textContent = `Source Record · ${id}`;
+        if (!res.ok) {
+          body.innerHTML = `<div class="trap-card"><strong>Blocked / Unavailable:</strong> ${escHtml(data.error)}</div>`;
+        } else {
+          const rec = data.record || {};
+          const textBlock = rec.text || rec.body || '';
+          body.innerHTML = (textBlock ? `<div style="font-size:12px;font-weight:700;color:var(--we-forest);margin-bottom:5px">Full Text / Body</div><div class="modal-pre" style="margin-bottom:12px">${escHtml(textBlock)}</div>` : '')
+            + `<div style="font-size:12px;font-weight:700;color:var(--we-muted);margin-bottom:5px">Raw JSON Record</div><div class="modal-pre">${escHtml(JSON.stringify(rec, null, 2))}</div>`;
+        }
+        document.getElementById('recordModal').classList.add('open');
+      } catch (err) {
+        body.innerHTML = `<div class="trap-card"><strong>Network Error:</strong> ${escHtml(err.message)}</div>`;
+        document.getElementById('recordModal').classList.add('open');
       }
-      document.getElementById('recordModal').classList.add('open');
     }
 
     function closeModal() {
@@ -1052,22 +1147,43 @@
       return `<div class="section-hdr"><h2>${title}</h2></div>` + arr.map(x => `<div class="stream-card">${fn(x)}</div>`).join('');
     }
 
+    let chiefBusy = false;
     async function askChief(preset) {
-      if (!currentQid) return;
+      if (!currentQid || chiefBusy) return;
       const inp = document.getElementById('askInput');
-      const prompt = preset || inp.value.trim() || 'Explain why the buses are or are not booked and what to do next.';
+      const btn = document.getElementById('askBtn');
+      const typed = inp ? inp.value.trim() : '';
+      const prompt = preset || typed || 'Explain why the buses are or are not booked and what to do next.';
+      if (inp && !preset) inp.value = '';
       const box = document.getElementById('askReply');
       box.classList.add('show');
-      box.textContent = 'Chief is checking verified facts...';
-      const size = document.getElementById('sizeSelect').value;
-      const res = await fetch('/api/chief-ask', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({size, q: currentQid, prompt, unauthorized})
-      });
-      const data = await res.json();
-      updateTelemetry(data.telemetry);
-      box.textContent = `[${data.mode}]\n${data.answer}`;
+      box.innerHTML = `<div class="ask-q-echo">You: ${escHtml(prompt)}</div><div style="color:var(--we-muted)">Chief is checking verified facts...</div>`;
+      chiefBusy = true;
+      if (btn) { btn.disabled = true; btn.textContent = '...'; }
+      try {
+        const size = document.getElementById('sizeSelect').value;
+        const res = await fetch('/api/chief-ask', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({size, q: currentQid, prompt, unauthorized})
+        });
+        const data = await res.json();
+        updateTelemetry(data.telemetry);
+        const modeLabel = data.mode === 'gemini_live' ? 'Gemini Live' : (data.mode === 'cached' ? 'Cached ($0)' : (data.mode === 'privacy_blocked' ? 'Privacy Blocked' : 'Offline Verified'));
+        const cleanAns = escHtml(data.answer || '').replace(/^\* /gm, '• ');
+        box.innerHTML = `
+          <div class="ask-mode-row">
+            <span class="badge ${data.mode==='privacy_blocked'?'red':'green'}">${modeLabel}</span>
+            <button class="btn" style="padding:2px 8px;font-size:11px" onclick="clearAskReply()">Clear</button>
+          </div>
+          <div class="ask-q-echo">You: ${escHtml(prompt)}</div>
+          <div>${cleanAns}</div>`;
+      } catch (err) {
+        box.innerHTML = `<div class="ask-q-echo">You: ${escHtml(prompt)}</div><div style="color:#991B1B">Request failed: ${escHtml(err.message)}</div>`;
+      } finally {
+        chiefBusy = false;
+        if (btn) { btn.disabled = false; btn.textContent = 'Ask'; }
+      }
     }
 
     loadCases();

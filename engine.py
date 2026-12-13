@@ -286,7 +286,7 @@ class RenewalIndex:
         if not access_rec or access_rec.get("state") != "grant":
             return self._empty_answer(
                 include_trace,
-                reason=f"Viewer {viewer} has no active grant in {room} at {q['at']}.",
+                reason="Access denied: this viewer does not have an active room grant at the selected time.",
                 access_rec=access_rec,
             )
 
@@ -730,17 +730,15 @@ class RenewalIndex:
         agr = result["agreement"]
         app = result["approval"]
 
-        # Internal reminder (private — internal metrics allowed, human-readable)
+        # Internal reminder (private — internal metrics allowed, clean multi-line human-readable format)
         contract_title = contract["raw"].get("title") or "Signed Contract"
         quote_title = best_quote["raw"].get("title") or "Supplier Quote"
         internal_msg = (
-            f"Owner: {owner_staff.get('name', 'Assigned Buyer')} | Action: {nxt['action']} | "
-            f"Reminder: {nxt['reminder']} (ring: {nxt['ring'] or 'none'}). "
-            f"{contract_title} (Lot {agr['lot']}), {quote_title}: "
-            f"annual INR {prc['annual']:,} (+INR {prc['increase']:,}, {prc['bps']} bps), "
-            f"year-1 INR {prc['year_one']:,}. "
-            f"Over policy limit: {app['over_limit']} | Cleared: {app['cleared']} | Paused: {app['paused']}. "
-            f"Follow-up state: {fup['state']}."
+            f"Owner: {owner_staff.get('name', 'Assigned Buyer')} | Status: {fup['state']} | Next Action: {nxt['action']}\n"
+            f"Reminder: {nxt['reminder']} (Ring: {nxt['ring'] or 'none'})\n"
+            f"Contract: {contract_title} (Lot {agr['lot']})\n"
+            f"Quote: {quote_title} — Annual ₹{prc['annual']:,} (+₹{prc['increase']:,} / {prc['bps']} bps), Year-1 ₹{prc['year_one']:,}\n"
+            f"Policy: Over Limit={'Yes' if app['over_limit'] else 'No'} | Cleared={'Yes' if app['cleared'] else 'No'} | VP Paused={'Yes' if app['paused'] else 'No'}"
         )
 
         # Sanitized supplier draft (STRICTLY NO internal prices, limits, approvals, or notes)
