@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Demo 2 · Chief Copilot + Evidence Reader — WorkElate</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "Inter", -apple-system, sans-serif; background: #F1F5F9; color: #0F172A; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    .topbar { height: 54px; background: #0E3A36; color: #fff; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; gap: 10px; }
+    .topbar a { color: #A7F3D0; text-decoration: none; font-size: 12px; font-weight: 700; background: rgba(255,255,255,.1); padding: 5px 10px; border-radius: 7px; }
+    .controls { display: flex; gap: 8px; align-items: center; }
+    select, .btn { font-family: inherit; font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.12); color: #fff; cursor: pointer; }
+    select option { color: #0F172A; }
+    .btn.light { background: #fff; color: #0F172A; border-color: #CBD5E1; }
+
+    .split { flex: 1; display: grid; grid-template-columns: 46% 54%; min-height: 0; }
+    @media (max-width: 960px) { body { height: auto; overflow: auto; } .split { grid-template-columns: 1fr; } }
+
+    .pane { overflow-y: auto; padding: 20px; }
+    .pane.left { background: #fff; border-right: 1px solid #E2E8F0; display: flex; flex-direction: column; gap: 14px; }
+    .pane.right { background: #F8FAFC; display: flex; flex-direction: column; gap: 14px; }
+
+    .clocks { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .clk { border: 1px solid #CBD5E1; background: #F8FAFC; padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .clk.active { background: #0E3A36; color: #fff; border-color: #0E3A36; }
+
+    .bubble-user { align-self: flex-end; background: #0E3A36; color: #fff; padding: 12px 15px; border-radius: 14px 14px 4px 14px; max-width: 88%; font-size: 13.5px; }
+    .bubble-ai { background: #F0FDFA; border: 1px solid #99F6E4; padding: 14px 16px; border-radius: 14px 14px 14px 4px; font-size: 13.5px; }
+    .bubble-ai h3 { font-size: 16px; font-weight: 800; color: #0E3A36; margin-bottom: 6px; }
+    .bullet { margin: 5px 0; color: #1E293B; }
+
+    .action-card { border: 1px solid #CBD5E1; border-radius: 12px; padding: 14px; background: #FAFAFA; }
+    .draft-area { width: 100%; font-family: ui-monospace, Menlo, monospace; font-size: 12px; padding: 9px; border-radius: 8px; border: 1px solid #99F6E4; background: #fff; margin-top: 6px; resize: vertical; }
+    .preset { font-size: 11.5px; font-weight: 600; padding: 5px 10px; border-radius: 999px; border: 1px solid #99F6E4; background: #fff; color: #0E3A36; cursor: pointer; }
+    .preset:hover { background: #D1FAE5; }
+    .ask-bar { display: flex; gap: 8px; }
+    .ask-bar input { flex: 1; padding: 9px 12px; border: 1px solid #CBD5E1; border-radius: 8px; font-family: inherit; font-size: 13px; }
+
+    /* Right evidence reader */
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid #E2E8F0; padding-bottom: 10px; }
+    .tab { border: 1px solid #CBD5E1; background: #fff; padding: 6px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 700; cursor: pointer; color: #475569; }
+    .tab.active { background: #0E3A36; color: #fff; border-color: #0E3A36; }
+
+    .ev-card { background: #fff; border: 1px solid #E2E8F0; border-radius: 10px; padding: 12px 14px; cursor: pointer; transition: border-color .12s; }
+    .ev-card:hover { border-color: #10B981; }
+    .ev-card.trap { border-left: 4px solid #EF4444; background: #FFF8F8; }
+    .ev-hdr { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+    .code { font-family: ui-monospace, Menlo, monospace; font-size: 11px; background: #F1F5F9; padding: 2px 6px; border-radius: 5px; }
+    .reader-box { background: #fff; border: 1px solid #CBD5E1; border-radius: 12px; padding: 14px; display: none; }
+    .reader-box.show { display: block; }
+    .reader-pre { font-family: ui-monospace, Menlo, monospace; font-size: 12px; white-space: pre-wrap; background: #F8FAFC; padding: 10px; border-radius: 8px; margin-top: 8px; max-height: 240px; overflow-y: auto; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div style="display:flex;align-items:center;gap:10px">
+      <a href="/demos">← All 4 Demos</a>
+      <strong>WorkElate Chief · 2-Pane Copilot</strong>
+    </div>
+    <div class="controls">
+      <select id="sizeSel" onchange="init()"><option value="1000">1,000 Staff</option><option value="10000">10,000 Staff</option></select>
+      <select id="caseSel" style="max-width:240px" onchange="onCase()"></select>
+      <button class="btn" onclick="replay()">🔁 Replay Dup</button>
+      <button class="btn" id="unBtn" onclick="toggleUn()">🔒 Unauthorized</button>
+    </div>
+  </header>
+
+  <div class="split">
+    <!-- LEFT: COPILOT THREAD -->
+    <section class="pane left">
+      <div class="clocks" id="clocks"></div>
+      <div id="leftBody" style="display:flex;flex-direction:column;gap:12px"></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="preset" onclick="ask('Did we actually reserve the buses?')">Did we reserve the buses?</button>
+        <button class="preset" onclick="ask('Supplier says 8% — what is the REAL increase?')">8% vs Real Increase?</button>
+        <button class="preset" onclick="ask('Who needs to do what before 5 PM?')">Action before 5 PM?</button>
+      </div>
+      <div class="ask-bar">
+        <input id="askIn" placeholder="Ask Chief (Gemini)..." onkeydown="if(event.key==='Enter') ask()" />
+        <button class="btn light" style="background:#0E3A36;color:#fff" onclick="ask()">Send</button>
+      </div>
+      <div id="askOut" style="display:none;background:#F8FAFC;border:1px solid #E2E8F0;padding:11px;border-radius:10px;font-size:12.5px;white-space:pre-wrap"></div>
+    </section>
+
+    <!-- RIGHT: EVIDENCE READER -->
+    <section class="pane right">
+      <div class="tabs">
+        <button class="tab active" id="t_proof" onclick="setTab('proof')">✅ Proof Used</button>
+        <button class="tab" id="t_traps" onclick="setTab('traps')">🛡️ Noise Filtered (Traps)</button>
+        <button class="tab" id="t_stream" onclick="setTab('stream')">📨 Mail &amp; Chat</button>
+        <button class="tab" id="t_bench" onclick="setTab('bench')">⚡ Benchmarks</button>
+      </div>
+      <div id="inlineReader" class="reader-box"></div>
+      <div id="rightBody" style="display:flex;flex-direction:column;gap:10px"></div>
+    </section>
+  </div>
+
+  <script src="/demo/shared.js"></script>
+  <script>
+    let cases = [], curCase = null, curQid = null, unauth = false, payload = null, rTab = 'proof', bench = null;
+
+    async function init() {
+      const d = await ChiefAPI.getCases(document.getElementById('sizeSel').value);
+      cases = d.cases || [];
+      document.getElementById('caseSel').innerHTML = cases.map((c, i) => `<option value="${i}">${c.is_featured?'★ ':''}${ChiefAPI.esc(c.title)}</option>`).join('');
+      onCase();
+    }
+    function onCase() {
+      curCase = cases[Number(document.getElementById('caseSel').value || 0)];
+      unauth = false;
+      if (curCase?.questions?.length) loadQ(curCase.questions[0].id);
+    }
+    async function loadQ(qid) {
+      curQid = qid;
+      document.getElementById('clocks').innerHTML = '<span style="font-size:11.5px;font-weight:700;color:#64748B">CLOCK:</span>' +
+        (curCase?.questions || []).map(q => `<button class="clk ${q.id===curQid?'active':''}" onclick="loadQ('${q.id}')">${ChiefAPI.shortTime(q.at)}</button>`).join('');
+      payload = await ChiefAPI.getDecision(document.getElementById('sizeSel').value, qid, unauth);
+      document.getElementById('inlineReader').classList.remove('show');
+      render();
+    }
+    function toggleUn() { unauth = !unauth; document.getElementById('unBtn').textContent = unauth ? '🔓 Restore' : '🔒 Unauthorized'; loadQ(curQid); }
+    async function replay() {
+      const r = await ChiefAPI.replayDuplicate(document.getElementById('sizeSel').value, curQid);
+      const out = document.getElementById('askOut'); out.style.display = 'block'; out.textContent = '🔁 ' + r.message;
+    }
+    function setTab(t) {
+      rTab = t;
+      ['proof','traps','stream','bench'].forEach(k => document.getElementById('t_'+k).classList.toggle('active', k === t));
+      renderRight();
+    }
+    function render() {
+      const sum = ChiefAPI.humanSummary(payload);
+      const r = payload.result, tr = r._trace || {}, q = payload.question;
+      const lb = document.getElementById('leftBody');
+      if (!sum.authorized) {
+        lb.innerHTML = `<div class="bubble-ai" style="background:#FEF2F2;border-color:#FCA5A5"><h3>🔒 ${sum.verdictTitle}</h3><p>${ChiefAPI.esc(sum.verdictSub)}</p></div>`;
+        document.getElementById('rightBody').innerHTML = `<div class="ev-card">All room records hidden (fail-closed access gate).</div>`;
+        return;
+      }
+      lb.innerHTML = `
+        <div class="bubble-user"><strong>${ChiefAPI.esc(tr.viewer_name)} (${ChiefAPI.shortTime(q.at)}):</strong> “${ChiefAPI.esc(q.text)}”</div>
+        <div class="bubble-ai">
+          <h3>${sum.verdictTitle}</h3>
+          <div class="bullet">• <strong>Ownership:</strong> ${ChiefAPI.esc(tr.owner_name)} (${r.followup.state}, due ${ChiefAPI.shortTime(r.followup.due)}, cut-off ${ChiefAPI.shortTime(r.agreement.cutoff)})</div>
+          <div class="bullet">• <strong>Real Cost:</strong> ${sum.priceHeadline} · Year-1 ${ChiefAPI.fmtINR(r.price.year_one)}</div>
+          <div class="bullet">• <strong>Approvals:</strong> ${sum.approvalHeadline} · Paused: ${r.approval.paused ? 'YES' : 'No'}</div>
+          <div class="bullet">• <strong>Next Step:</strong> ${sum.actionLabel} (Reminder: <code>${r.next.reminder}</code>)</div>
+        </div>
+        <div class="action-card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong style="font-size:12.5px">Staged Supplier Draft (Click to Edit)</strong>
+            <span id="pBadge" style="font-size:11px;font-weight:700;color:#065F46">Privacy Guard: Clean</span>
+          </div>
+          <textarea id="sDraft" class="draft-area" rows="4" oninput="chk()">${ChiefAPI.esc(tr.drafts.supplier_draft)}</textarea>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+            <span style="font-size:11px;color:#64748B">Simulated only · zero internal limits leaked</span>
+            <button class="btn light" style="background:#0E3A36;color:#fff" onclick="approve()">✓ Approve (Simulated)</button>
+          </div>
+          <div id="revOut" style="font-size:12px;font-weight:700;margin-top:6px"></div>
+        </div>`;
+      renderRight();
+    }
+    async function renderRight() {
+      const rb = document.getElementById('rightBody');
+      if (rTab === 'bench') {
+        if (!bench) bench = await ChiefAPI.getBenchmark();
+        rb.innerHTML = bench ? bench.runs.map(x => `<div class="ev-card"><div class="ev-hdr"><span>${x.size} Staff · ${x.approach}</span><span class="code">${x.score}</span></div><div style="font-size:12.5px">Total: <strong>${x.total_sec}s</strong> · Memory: ${x.peak_mib} MiB · 1-Update: <strong>${x.single_update_ms} ms</strong></div></div>`).join('') : '';
+        return;
+      }
+      const r = payload.result, tr = r._trace || {};
+      if (!tr.authorized) return;
+      if (rTab === 'proof') {
+        const ids = [
+          ['Signed Agreement', r.agreement.source, `Lot ${r.agreement.lot} · Original ${ChiefAPI.fmtINR(r.agreement.original)} -> Current ${ChiefAPI.fmtINR(r.agreement.current)}`],
+          ...r.agreement.riders.map(id => ['Active Signed Rider', id, 'In effect by question clock']),
+          ['Valid Supplier Quote', r.price.quote, `New annual ${ChiefAPI.fmtINR(r.price.annual)} (+${ChiefAPI.pctFromBps(r.price.bps)})`],
+          ['Authorised Supplier Email', r.price.letter, `From authorised sender`],
+          ['Room Policy', r.approval.policy, `Over limit: ${r.approval.over_limit} · Cleared: ${r.approval.cleared}`],
+        ];
+        if (r.followup.receipt) ids.push(['Valid HOLD Receipt', r.followup.receipt, `Delivered before cut-off`]);
+        rb.innerHTML = `<div style="font-size:12px;color:#64748B">Click any card to read the exact document/email text above:</div>` +
+          ids.map(([lbl, id, desc]) => `<div class="ev-card" onclick="readInline('${id}')"><div class="ev-hdr"><span>${lbl}</span><span class="code">${id}</span></div><div style="font-size:12.5px;color:#475569">${desc}</div></div>`).join('');
+      } else if (rTab === 'traps') {
+        rb.innerHTML = (tr.traps_rejected || []).map(t => `<div class="ev-card trap" onclick="readInline('${t.id}')"><div class="ev-hdr"><span>${ChiefAPI.esc(t.category)}</span><span class="code">${t.id}</span></div><div style="font-size:12.5px"><strong>${ChiefAPI.esc(t.title)}</strong><div style="color:#475569;margin-top:2px">${ChiefAPI.esc(t.reason)}</div></div></div>`).join('') || '<div class="ev-card">No traps at this timestamp.</div>';
+      } else {
+        const tl = tr.room_timeline;
+        const items = [...tl.chat.map(c => ({t:'Chat', id:c.id, at:c.at, txt:c.text})), ...tl.mail.map(m => ({t:'Mail ('+m.delivery+')', id:m.id, at:m.at, txt:m.subject + ' — ' + m.body}))].slice(-12).reverse();
+        rb.innerHTML = items.map(x => `<div class="ev-card" onclick="readInline('${x.id}')"><div class="ev-hdr"><span>${x.t} · ${x.at}</span><span class="code">${x.id}</span></div><div style="font-size:12.5px;color:#334155">${ChiefAPI.esc(x.txt.slice(0, 140))}</div></div>`).join('');
+      }
+    }
+    async function readInline(id) {
+      const res = await ChiefAPI.getRecord(document.getElementById('sizeSel').value, curQid, id, unauth);
+      const box = document.getElementById('inlineReader');
+      box.classList.add('show');
+      if (!res.ok) { box.innerHTML = `<strong>Blocked:</strong> ${ChiefAPI.esc(res.data.error)}`; return; }
+      const rec = res.data.record;
+      box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><strong>${res.data.table.toUpperCase()} · ${id}</strong><button class="btn light" onclick="document.getElementById('inlineReader').classList.remove('show')">Hide</button></div><div class="reader-pre">${ChiefAPI.esc(rec.text || rec.body || JSON.stringify(rec, null, 2))}</div>`;
+    }
+    function chk() {
+      const ok = ChiefAPI.checkSupplierDraftPrivacy(document.getElementById('sDraft').value, payload.result);
+      const b = document.getElementById('pBadge');
+      b.style.color = ok ? '#065F46' : '#991B1B';
+      b.textContent = ok ? 'Privacy Guard: Clean' : 'Privacy Guard: Leak Detected!';
+    }
+    async function approve() {
+      const res = await ChiefAPI.reviewAction(document.getElementById('sizeSel').value, curQid, 'supplier_draft', 'approved_sim', document.getElementById('sDraft').value);
+      const el = document.getElementById('revOut');
+      el.style.color = res.privacy_blocked ? '#991B1B' : '#065F46';
+      el.textContent = (res.privacy_blocked ? '🛡️ ' : '✅ ') + res.message;
+    }
+    async function ask(preset) {
+      const inp = document.getElementById('askIn');
+      const prompt = preset || inp.value.trim() || 'Summarize what Leena should do.';
+      const out = document.getElementById('askOut'); out.style.display = 'block'; out.textContent = 'Chief is thinking...';
+      const res = await ChiefAPI.askChief(document.getElementById('sizeSel').value, curQid, prompt, unauth);
+      out.textContent = `[${res.mode}]\n${res.answer}`;
+    }
+    init();
+  </script>
+</body>
+</html>

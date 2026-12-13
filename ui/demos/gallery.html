@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WorkElate Chief — Choose Your Clean UI Architecture</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "Inter", -apple-system, sans-serif; background: #F6F8F9; color: #0F172A; padding: 36px 24px; }
+    .wrap { max-width: 1100px; margin: 0 auto; }
+    .hdr { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px; margin-bottom: 28px; }
+    .wordmark { font-weight: 800; font-size: 22px; color: #0E3A36; letter-spacing: -0.5px; }
+    .wordmark span { color: #10B981; }
+    h1 { font-size: 28px; font-weight: 800; margin-top: 6px; letter-spacing: -0.6px; }
+    .sub { color: #475569; font-size: 14.5px; margin-top: 6px; max-width: 680px; }
+    .pill { background: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0; font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 999px; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 18px; }
+    .card {
+      background: #fff; border: 1px solid #E2E8F0; border-radius: 16px; padding: 22px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); transition: transform .15s, border-color .15s;
+    }
+    .card:hover { transform: translateY(-2px); border-color: #10B981; }
+    .tag { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; color: #0D9488; }
+    .card h2 { font-size: 19px; font-weight: 800; margin-top: 4px; color: #0F172A; }
+    .card p { font-size: 13.5px; color: #475569; line-height: 1.55; margin-top: 6px; }
+    .wire {
+      background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 10px;
+      font-size: 11px; color: #64748B; font-weight: 600;
+    }
+    .wire-row { display: flex; gap: 6px; margin-top: 5px; }
+    .w-box { background: #E2E8F0; border-radius: 5px; height: 22px; flex: 1; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #334155; }
+    .w-box.hi { background: #D1FAE5; color: #065F46; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; text-decoration: none;
+      background: #0E3A36; color: #fff; font-weight: 700; font-size: 13.5px; padding: 10px 16px; border-radius: 10px;
+    }
+    .btn:hover { background: #144D47; }
+    .btn.sec { background: #F1F5F9; color: #0F172A; border: 1px solid #CBD5E1; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hdr">
+      <div>
+        <div class="wordmark">WorkElate<span>.</span> · 4 Clean UI Demos</div>
+        <h1>Pick the Cleanest UX for Leena &amp; the Judges</h1>
+        <p class="sub">All 4 demos run on <strong>100% real data</strong> from <code>engine.py</code> (40/40 PASS) and <code>gemini_chief.py</code>—each with a completely different layout and storytelling style so anyone understands what’s happening in 3 seconds.</p>
+      </div>
+      <span class="pill">All 4 Backed by Live 40/40 Engine</span>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div>
+          <span class="tag">Demo 1 · Single-Column Calm</span>
+          <h2>Executive Decision Brief</h2>
+          <p>Zero sidebars. Reads like a crisp Notion/Linear memo: Giant YES/NO verdict, visual price bar, “What Changed” diff banner when you scrub time, editable action card, and plain-English trap explanations.</p>
+        </div>
+        <div class="wire">Layout: Centered 1-Column Brief
+          <div class="wire-row"><div class="w-box hi">Verdict + Countdown</div></div>
+          <div class="wire-row"><div class="w-box">Owner</div><div class="w-box">Price Bar</div><div class="w-box">Approvals</div></div>
+          <div class="wire-row"><div class="w-box hi">Editable Draft + Privacy Guard</div></div>
+        </div>
+        <a class="btn" href="/demo/1">Open Demo 1 →</a>
+      </div>
+
+      <div class="card">
+        <div>
+          <span class="tag">Demo 2 · 2-Pane Split</span>
+          <h2>Chief AI Copilot + Reader</h2>
+          <p>Left pane is Leena’s chat &amp; action thread with Chief (plain-English answer + editable HOLD card + Gemini Q&amp;A). Right pane is a distraction-free Evidence Reader showing Proof Used vs. Noise Filtered Out.</p>
+        </div>
+        <div class="wire">Layout: 46% Copilot / 54% Evidence Reader
+          <div class="wire-row"><div class="w-box hi" style="flex:1">Chief Thread &amp; Action</div><div class="w-box" style="flex:1.2">Proof / Traps / Docs</div></div>
+        </div>
+        <a class="btn" href="/demo/2">Open Demo 2 →</a>
+      </div>
+
+      <div class="card">
+        <div>
+          <span class="tag">Demo 3 · Step-by-Step Flow</span>
+          <h2>Visual 5-Step Decision Pipeline</h2>
+          <p>Built for judges to trace Chief’s logic in 5 seconds: Milestone timeline across the top, 5 connected decision cards (Agreement → Price → Approval → Follow-up → Action) with a filtered-trap pill inside each step.</p>
+        </div>
+        <div class="wire">Layout: Timeline + 5 Connected Step Cards
+          <div class="wire-row"><div class="w-box">1</div><div class="w-box">2</div><div class="w-box">3</div><div class="w-box">4</div><div class="w-box hi">5</div></div>
+        </div>
+        <a class="btn" href="/demo/3">Open Demo 3 →</a>
+      </div>
+
+      <div class="card">
+        <div>
+          <span class="tag">Demo 4 · 2×2 Operations Grid</span>
+          <h2>5 PM Deadline War Room</h2>
+          <p>High-clarity 2×2 command dashboard anchored on the 48-minute countdown: (1) Supplier 8% vs 10% Price Reality Chart, (2) 4-Gate Readiness Checklist, (3) Noise vs. Truth comparison, (4) Action &amp; Gemini Station.</p>
+        </div>
+        <div class="wire">Layout: Countdown Strip + 2×2 Ops Grid
+          <div class="wire-row"><div class="w-box">Price Reality</div><div class="w-box">4-Gate Check</div></div>
+          <div class="wire-row"><div class="w-box">Noise vs Truth</div><div class="w-box hi">Action Station</div></div>
+        </div>
+        <a class="btn" href="/demo/4">Open Demo 4 →</a>
+      </div>
+    </div>
+
+    <div style="margin-top:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+      <span style="font-size:13px;color:#64748B">Tell me which Demo (1, 2, 3, or 4) feels cleanest—I’ll promote it to the main home page <code>/</code>.</span>
+      <a class="btn sec" href="/">View Original 3-Pane Workspace (/)</a>
+    </div>
+  </div>
+</body>
+</html>
